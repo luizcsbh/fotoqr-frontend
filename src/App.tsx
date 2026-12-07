@@ -28,6 +28,7 @@ import { DJConsolePage } from './pages/DJConsolePage';
 import { StaffAccessPage } from './pages/StaffAccessPage';
 import { TableCardPage } from './pages/TableCardPage';
 import { CookiePolicyPage } from './pages/CookiePolicyPage';
+import { PlansPage } from './pages/PlansPage';
 import { AdminAuditPage } from './pages/AdminAuditPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 
@@ -56,6 +57,7 @@ export const App: React.FC = () => {
         <Route path="/esqueci-a-senha" element={<ForgotPasswordPage />} />
         <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
         <Route path="/politica-de-cookies" element={<CookiePolicyPage />} />
+        <Route path="/planos" element={<PlansPage />} />
 
         {/* Protected Dashboard Routes */}
         <Route

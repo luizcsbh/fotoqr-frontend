@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, FolderHeart, RefreshCw, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Plus, Search, FolderHeart, RefreshCw, AlertCircle, ShieldCheck, HardDrive, Sparkles, Building2, Camera, ArrowUpRight } from 'lucide-react';
 import { eventService } from '../services/event.service';
 import { EventCard } from '../components/Event/EventCard';
 import { CreateEventForm } from '../components/Event/CreateEventForm';
@@ -12,11 +12,21 @@ import { CreateEventData } from '../types';
 import toast from 'react-hot-toast';
 import { AdSenseAd, adSlots } from '../components/AdSenseAd';
 import { useAuth } from '../hooks/useAuth';
+import { formatFileSize } from '../components/Upload/PhotoPreview';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const isSuperAdmin = user?.role === 'super_admin' || user?.role === 'platform_admin';
+  const usage = user?.usage;
+  const plan = user?.plan;
+  const isCompany = user?.accountType === 'company';
+  const storagePct = usage && usage.storageLimitBytes > 0
+    ? Math.min(100, Math.round((usage.storageBytesUsed / usage.storageLimitBytes) * 100))
+    : 0;
+  const aiPct = usage && usage.aiCreditsLimit > 0
+    ? Math.min(100, Math.round((usage.aiCreditsUsed / usage.aiCreditsLimit) * 100))
+    : 0;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterActive, setFilterActive] = useState<'all' | 'active' | 'paused'>('all');
@@ -53,10 +63,12 @@ export const DashboardPage: React.FC = () => {
       eventService.toggleEvent(id, nextStatus),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      void refreshUser();
       toast.success('Status do evento atualizado!');
     },
-    onError: () => {
-      toast.error('Erro ao atualizar status do evento.');
+    onError: (err: unknown) => {
+      const error = err as { message?: string };
+      toast.error(error.message || 'Erro ao atualizar status do evento.');
     },
   });
 
@@ -115,7 +127,114 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      <AdSenseAd slot={adSlots.dashboard} placement="painel de eventos" className="mb-8" />
+      {/* Account Plan & Quota Summary Bar */}
+      {usage && plan && (
+        <div className="mb-8 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-xs">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  isCompany ? 'bg-indigo-100 text-indigo-700' : 'bg-brand-100 text-brand-700'
+                }`}
+              >
+                {isCompany ? <Building2 className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-extrabold text-slate-900">
+                    {user?.organization?.name || 'Meu Espaço'}
+                  </span>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                      isCompany ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {isCompany ? 'Empresa de Eventos' : 'Uso Pessoal'} · {plan.name}
+                  </span>
+                  {user?.subscription?.status === 'trialing' && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                      Teste 14 dias
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Eventos ativos: <strong>{usage.activeEventsCount}</strong>
+                  {usage.maxActiveEvents !== null ? ` / ${usage.maxActiveEvents}` : ' (ilimitados)'}
+                  {' · '}
+                  {plan.features.invitations ? 'Suíte completa com convites e portaria' : 'Modo simplificado de compartilhamento de fotos'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 max-w-xl">
+              {/* Storage Quota */}
+              <div className="rounded-xl bg-slate-50 p-3 border border-slate-100">
+                <div className="flex items-center justify-between text-xs mb-1.5">
+                  <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                    <HardDrive className="w-3.5 h-3.5 text-brand-600" />
+                    Armazenamento
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {formatFileSize(usage.storageBytesUsed)} / {formatFileSize(usage.storageLimitBytes)}
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      storagePct >= 90 ? 'bg-red-500' : storagePct >= 75 ? 'bg-amber-500' : 'bg-brand-600'
+                    }`}
+                    style={{ width: `${storagePct}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* AI Moderation Credits (Company plans only) */}
+              <div className="rounded-xl bg-slate-50 p-3 border border-slate-100">
+                <div className="flex items-center justify-between text-xs mb-1.5">
+                  <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                    Moderação com IA
+                  </span>
+                  {plan.features.aiModeration ? (
+                    <span className="font-bold text-slate-900">
+                      {usage.aiCreditsUsed.toLocaleString('pt-BR')} / {usage.aiCreditsLimit.toLocaleString('pt-BR')}
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-slate-500">Somente Empresa</span>
+                  )}
+                </div>
+                {plan.features.aiModeration ? (
+                  <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        aiPct >= 90 ? 'bg-amber-500' : 'bg-indigo-600'
+                      }`}
+                      style={{ width: `${aiPct}%` }}
+                    />
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500">
+                    Disponível nos planos Empresa.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <Link to="/planos" className="shrink-0">
+              <Button variant="outline" size="sm" rightIcon={<ArrowUpRight className="w-4 h-4" />}>
+                Plano & Cota
+              </Button>
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <AdSenseAd
+        slot={adSlots.dashboard}
+        placement="painel de eventos"
+        className="mb-8"
+        disabled={Boolean(plan?.features?.hideAds)}
+      />
 
       {/* Filter and Search Bar */}
       {events.length > 0 && (

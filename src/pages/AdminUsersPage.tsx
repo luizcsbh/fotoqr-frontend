@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Link2, Lock, Pencil, RefreshCw, Search, Trash2, UserCheck, UserPlus, UserX, Users } from 'lucide-react';
+import { AlertCircle, Link2, Lock, Pencil, RefreshCw, Search, Trash2, UserCheck, UserPlus, UserX, Users, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminService } from '../services/admin.service';
 import { AdminHeader } from '../components/Layout/AdminHeader';
@@ -11,8 +11,9 @@ import { Modal } from '../components/UI/Modal';
 import { Pagination } from '../components/UI/Pagination';
 import { useAuth } from '../hooks/useAuth';
 import { ROLE_LABELS } from '../utils/roles';
-import { ManagedUser, ManagedUserRole } from '../types';
+import { AccountType, ManagedUser, ManagedUserRole } from '../types';
 import { ASSIGNABLE_ROLES, UserFormModal, UserFormValues } from '../components/Admin/UserFormModal';
+import { formatFileSize } from '../components/Upload/PhotoPreview';
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
 
 /** Change waiting for the super admin's confirmation */
@@ -36,6 +37,15 @@ export const AdminUsersPage: React.FC = () => {
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   /** null = closed, 'new' = create form, a user = edit form */
   const [formTarget, setFormTarget] = useState<ManagedUser | 'new' | null>(null);
+  const [planTarget, setPlanTarget] = useState<ManagedUser | null>(null);
+  const [planSlugInput, setPlanSlugInput] = useState('personal_free');
+  const [extraStorageGbInput, setExtraStorageGbInput] = useState('0');
+  const [extraAiInput, setExtraAiInput] = useState('0');
+
+  const { data: catalogPlans = [] } = useQuery({
+    queryKey: ['admin', 'plans'],
+    queryFn: () => adminService.getPlans(),
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -107,6 +117,29 @@ export const AdminUsersPage: React.FC = () => {
       setFormTarget(null);
     },
     onError: (err) => toast.error(errorMessage(err, 'Não foi possível salvar as alterações.')),
+  });
+
+  const planMutation = useMutation({
+    mutationFn: (args: {
+      id: number;
+      planSlug: string;
+      extraStorageBytes: number;
+      extraAiCredits: number;
+      accountType?: AccountType;
+    }) =>
+      adminService.updateUserPlan(args.id, {
+        planSlug: args.planSlug,
+        status: 'manual_grant',
+        extraStorageBytes: args.extraStorageBytes,
+        extraAiCredits: args.extraAiCredits,
+        accountType: args.accountType,
+      }),
+    onSuccess: (updated) => {
+      toast.success(`Plano de ${updated.name} atualizado para ${updated.planName}.`);
+      refresh();
+      setPlanTarget(null);
+    },
+    onError: (err) => toast.error(errorMessage(err, 'Não foi possível atualizar plano e cotas.')),
   });
 
   const handleFormSubmit = (values: UserFormValues) => {
@@ -285,6 +318,29 @@ export const AdminUsersPage: React.FC = () => {
                       <div className="text-[11px] text-slate-400 mt-0.5">
                         Desde {dateFormat.format(new Date(u.createdAt))} · {u.eventCount} evento(s) · {u.photoCount} foto(s)
                       </div>
+                      {u.planName && (
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px]">
+                          <span
+                            className={`px-2 py-0.5 rounded-full font-semibold ${
+                              u.accountType === 'company'
+                                ? 'bg-indigo-50 text-indigo-700'
+                                : 'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            {u.accountType === 'company' ? 'Empresa' : 'Pessoal'} · {u.planName}
+                          </span>
+                          {u.storageLimitBytes !== undefined && (
+                            <span className="text-slate-500">
+                              Storage: {formatFileSize(u.storageBytesUsed ?? 0)} / {formatFileSize(u.storageLimitBytes)}
+                            </span>
+                          )}
+                          {u.aiCreditsLimit !== undefined && (
+                            <span className="text-slate-500">
+                              · IA: {(u.aiCreditsUsed ?? 0).toLocaleString('pt-BR')} / {u.aiCreditsLimit.toLocaleString('pt-BR')}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -310,6 +366,21 @@ export const AdminUsersPage: React.FC = () => {
                         </option>
                       ))}
                     </select>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={Boolean(locked) || isBusy}
+                      title={locked ?? 'Alterar plano e cotas de armazenamento/IA'}
+                      onClick={() => {
+                        setPlanTarget(u);
+                        setPlanSlugInput(u.planSlug || (u.accountType === 'company' ? 'company_pro' : 'personal_free'));
+                        setExtraStorageGbInput('0');
+                        setExtraAiInput('0');
+                      }}
+                      leftIcon={<Sparkles className="w-4 h-4 text-indigo-600" />}
+                    >
+                      Plano
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
@@ -367,6 +438,82 @@ export const AdminUsersPage: React.FC = () => {
           />
         </>
       )}
+
+      {/* Plan & Quota Assignment Modal */}
+      <Modal
+        isOpen={planTarget !== null}
+        onClose={() => !planMutation.isPending && setPlanTarget(null)}
+        maxWidth="sm"
+        title={planTarget ? `Plano & Cotas — ${planTarget.name}` : 'Plano & Cotas'}
+        description="Defina o segmento, plano ativo e cotas extras de armazenamento e IA."
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setPlanTarget(null)} disabled={planMutation.isPending}>
+              Cancelar
+            </Button>
+            <Button
+              size="sm"
+              isLoading={planMutation.isPending}
+              onClick={() => {
+                if (!planTarget) return;
+                const chosen = catalogPlans.find((p) => p.slug === planSlugInput);
+                const extraBytes = Math.max(0, Number(extraStorageGbInput) || 0) * 1024 * 1024 * 1024;
+                const extraAi = Math.max(0, Math.floor(Number(extraAiInput) || 0));
+                planMutation.mutate({
+                  id: planTarget.id,
+                  planSlug: planSlugInput,
+                  extraStorageBytes: extraBytes,
+                  extraAiCredits: extraAi,
+                  accountType: chosen?.segment,
+                });
+              }}
+            >
+              Salvar Plano
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <label className="block">
+            <span className="text-xs font-semibold text-slate-700">Plano</span>
+            <select
+              value={planSlugInput}
+              onChange={(e) => setPlanSlugInput(e.target.value)}
+              className={`${fieldClass} mt-1`}
+            >
+              {catalogPlans.map((p) => (
+                <option key={p.slug} value={p.slug}>
+                  [{p.segment === 'company' ? 'Empresa' : 'Pessoal'}] {p.name} — {formatFileSize(p.storageLimitBytes)} · {p.aiCreditsMonthly.toLocaleString('pt-BR')} IA/mês
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="text-xs font-semibold text-slate-700">Storage extra (GB)</span>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={extraStorageGbInput}
+                onChange={(e) => setExtraStorageGbInput(e.target.value)}
+                className={`${fieldClass} mt-1`}
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs font-semibold text-slate-700">IA extra (análises)</span>
+              <input
+                type="number"
+                min={0}
+                step={500}
+                value={extraAiInput}
+                onChange={(e) => setExtraAiInput(e.target.value)}
+                className={`${fieldClass} mt-1`}
+              />
+            </label>
+          </div>
+        </div>
+      </Modal>
 
       <UserFormModal
         isOpen={formTarget !== null}

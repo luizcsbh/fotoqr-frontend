@@ -22,6 +22,9 @@ export const normalizeEvent = (ev: any): Event => {
     require_photo_approval: Boolean(ev.require_photo_approval ?? ev.requirePhotoApproval ?? false),
     enable_message_wall: Boolean(ev.enable_message_wall ?? ev.enableMessageWall ?? false),
     photo_count: ev.photo_count !== undefined ? Number(ev.photo_count) : (ev.photoCount !== undefined ? Number(ev.photoCount) : 0),
+    storage_bytes_used: Number(ev.storage_bytes_used ?? ev.storageBytesUsed ?? 0),
+    hide_ads: Boolean(ev.hide_ads ?? ev.hideAds ?? false),
+    white_label: Boolean(ev.white_label ?? ev.whiteLabel ?? false),
     storage_mode: ev.storage_mode || ev.storageMode || 'fallback',
     category: ev.category ?? undefined,
     location: ev.location ?? undefined,
@@ -150,6 +153,12 @@ export const eventService = {
       total_size_bytes: raw.totalStorageBytes ?? raw.total_size_bytes ?? 0,
       last_upload_at: raw.latestUpload ?? raw.last_upload_at ?? null,
       active_events_count: raw.active_events_count ?? 1,
+      ai_analyses_count: raw.aiAnalysesCount ?? raw.ai_analyses_count ?? 0,
+      storage_limit_bytes: raw.storageLimitBytes ?? raw.storage_limit_bytes,
+      org_storage_used_bytes: raw.orgStorageUsedBytes ?? raw.org_storage_used_bytes,
+      ai_credits_used: raw.aiCreditsUsed ?? raw.ai_credits_used,
+      ai_credits_limit: raw.aiCreditsLimit ?? raw.ai_credits_limit,
+      hide_ads: raw.hideAds ?? raw.hide_ads,
     };
   },
 };

@@ -31,6 +31,7 @@ const ACTION_LABELS: Record<string, string> = {
   USER_ACTIVATE: 'Conta reativada',
   USER_DEACTIVATE: 'Conta desativada',
   USER_DELETE: 'Conta excluída',
+  PLAN_MIGRATION: 'Migração de plano',
   GUEST_CREATE: 'Convidado adicionado',
   GUEST_UPDATE: 'Convidado editado',
   GUEST_DELETE: 'Convidado removido',

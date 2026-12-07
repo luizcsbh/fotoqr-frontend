@@ -35,6 +35,8 @@ interface GalleryEvent {
   endDate?: string;
   isActive: boolean;
   photoCount: number;
+  hideAds?: boolean;
+  whiteLabel?: boolean;
 }
 
 interface GalleryResponse {
@@ -391,6 +393,7 @@ export const EventGalleryPage: React.FC = () => {
           slot={adSlots.gallery}
           placement="galeria pública"
           className="mb-8"
+          disabled={Boolean(event.hideAds)}
         />
 
         {/* Gallery grid */}

@@ -1,0 +1,127 @@
+import { api } from './api';
+import {
+  AccountOrganization,
+  AccountSubscription,
+  AccountType,
+  AccountUsage,
+  OrganizationMemberItem,
+  PlanDefinition,
+} from '../types';
+
+export interface MyAccountPlanResponse {
+  accountType: AccountType;
+  organization: AccountOrganization;
+  plan: Omit<PlanDefinition, 'description' | 'storageLimitBytes' | 'aiCreditsMonthly'>;
+  subscription: AccountSubscription;
+  usage: AccountUsage;
+}
+
+export interface PlanMigrationPreview {
+  allowed: boolean;
+  fromPlan: {
+    slug: string;
+    name: string;
+    segment: AccountType;
+    storageLimitBytes: number;
+    aiCreditsLimit: number;
+    maxActiveEvents: number | null;
+    maxMembers: number | null;
+  };
+  toPlan: {
+    slug: string;
+    name: string;
+    segment: AccountType;
+    storageLimitBytes: number;
+    aiCreditsLimit: number;
+    maxActiveEvents: number | null;
+    maxMembers: number | null;
+  };
+  direction: 'upgrade' | 'downgrade' | 'lateral' | 'same';
+  blockers: Array<{ code: string; message: string }>;
+  warnings: Array<{ code: string; message: string }>;
+  effects: {
+    storageBytesUsed: number;
+    targetStorageLimitBytes: number;
+    eventsToPauseCount: number;
+    membersToRemoveCount: number;
+    losesAiModeration: boolean;
+    losesCompanySuite: boolean;
+    preservesAiUsageInCycle: boolean;
+  };
+  policyRules: string[];
+}
+
+export const planService = {
+  async listPlans(): Promise<PlanDefinition[]> {
+    const response = await api.get('/api/plans');
+    return response.data?.data ?? [];
+  },
+
+  async getMyPlan(): Promise<MyAccountPlanResponse> {
+    const response = await api.get('/api/plans/me');
+    return response.data.data;
+  },
+
+  async previewMigration(planSlug: string): Promise<PlanMigrationPreview> {
+    const response = await api.get('/api/plans/migration-preview', { params: { planSlug } });
+    return response.data.data;
+  },
+
+  async selectPlan(
+    planSlug: string,
+    companyName?: string,
+    acceptPolicy = false
+  ): Promise<{ context: MyAccountPlanResponse; migration: { eventsPaused: number; membersRemoved: number }; message?: string }> {
+    const response = await api.post('/api/plans/select', {
+      planSlug,
+      ...(companyName?.trim() && { companyName: companyName.trim() }),
+      acceptPolicy,
+    });
+    return {
+      context: response.data.data,
+      migration: response.data.migration ?? { eventsPaused: 0, membersRemoved: 0 },
+      message: response.data.message,
+    };
+  },
+
+  async switchAccountType(
+    accountType: AccountType,
+    companyName?: string,
+    acceptPolicy = false
+  ): Promise<MyAccountPlanResponse> {
+    const response = await api.patch('/api/plans/account-type', {
+      accountType,
+      ...(companyName?.trim() && { companyName: companyName.trim() }),
+      acceptPolicy,
+    });
+    return response.data.data;
+  },
+
+  async recalculateUsage(): Promise<MyAccountPlanResponse> {
+    const response = await api.post('/api/plans/recalculate');
+    return response.data.data;
+  },
+
+  async listMembers(): Promise<{
+    organizationId: number;
+    maxMembers: number | null;
+    members: OrganizationMemberItem[];
+  }> {
+    const response = await api.get('/api/organizations/members');
+    return response.data.data;
+  },
+
+  async addMember(email: string, role: 'admin' | 'operator' = 'operator'): Promise<OrganizationMemberItem> {
+    const response = await api.post('/api/organizations/members', { email, role });
+    return response.data.data;
+  },
+
+  async removeMember(memberId: number): Promise<void> {
+    await api.delete(`/api/organizations/members/${memberId}`);
+  },
+
+  async updateCompanyProfile(name: string, document?: string): Promise<MyAccountPlanResponse> {
+    const response = await api.patch('/api/organizations/profile', { name, document });
+    return response.data.data;
+  },
+};
