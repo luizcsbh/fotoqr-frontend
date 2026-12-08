@@ -4,8 +4,9 @@ import {
   AlertCircle, ChevronDown, ChevronUp, Play, Pause, Volume2, VolumeX,
 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { musicService } from '../../services/music.service';
+import { musicService, MusicSearchProvider } from '../../services/music.service';
 import { ApiError, MusicRequest, SpotifyTrack } from '../../types';
+import { getTrackSource } from '../../utils/musicLinks';
 import toast from 'react-hot-toast';
 
 interface DJMusicRequestWidgetProps {
@@ -237,10 +238,12 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
 
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [provider, setProvider] = useState<MusicSearchProvider>('all');
   const [searchResults, setSearchResults] = useState<SpotifyTrack[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [spotifyEnabled, setSpotifyEnabled] = useState(false);
-  const [searchSource, setSearchSource] = useState<'spotify' | 'deezer' | undefined>();
+  const [searchSource, setSearchSource] = useState<MusicSearchProvider | undefined>();
+  const [providerNotice, setProviderNotice] = useState<string | null>(null);
   const [manualMode, setManualMode] = useState(false);
   const [manualTitle, setManualTitle] = useState('');
   const [manualArtist, setManualArtist] = useState('');
@@ -265,9 +268,10 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
 
   const songs = musicData?.data ?? [];
   const totalSongs = musicData?.total ?? 0;
-  const isFull = totalSongs >= MAX_SONGS;
+  const maxSongs = musicData?.max ?? MAX_SONGS;
+  const isFull = totalSongs >= maxSongs;
 
-  // On first load, check if Spotify is available
+  // On first load, check if Spotify/Deezer search is available
   useEffect(() => {
     if (musicData) {
       setSpotifyEnabled(musicData.spotifyEnabled);
@@ -289,42 +293,68 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
 
   useEffect(() => cancelSearch, [cancelSearch]);
 
-  // Debounced Spotify search
+  const executeSearch = useCallback(
+    async (searchText: string, searchProvider: MusicSearchProvider) => {
+      const token = `${searchProvider}:${searchText}`;
+      latestQueryRef.current = token;
+      setIsSearching(true);
+      setProviderNotice(null);
+      try {
+        const result = await musicService.searchTracks(searchText, searchProvider);
+        // Ignore responses for an older query that finished after a newer one
+        if (latestQueryRef.current !== token) return;
+        setSpotifyEnabled(result.spotifyEnabled);
+        setSearchSource(result.source);
+        setSearchResults(result.data);
+        if (result.message) setProviderNotice(result.message);
+        if (!result.spotifyEnabled) {
+          // Keep what the guest typed as the song title so they can just add the artist
+          setManualMode(true);
+          setManualTitle((current) => current || searchText.trim());
+          toast(result.message || 'Busca indisponível no momento. Digite a música manualmente.', { icon: '✏️' });
+        }
+      } catch {
+        if (latestQueryRef.current === token) setSearchResults([]);
+      } finally {
+        if (latestQueryRef.current === token) setIsSearching(false);
+      }
+    },
+    []
+  );
+
+  // Debounced catalog search
   const handleSearchChange = useCallback(
-    (value: string) => {
+    (value: string, activeProvider: MusicSearchProvider = provider) => {
       setQuery(value);
-      latestQueryRef.current = value;
       setSelectedTrack(null);
+      setProviderNotice(null);
       audio.stop();
       if (debounceRef.current) clearTimeout(debounceRef.current);
       if (!value.trim() || value.length < 2) {
+        latestQueryRef.current = '';
         setSearchResults([]);
+        setIsSearching(false);
         return;
       }
-      debounceRef.current = setTimeout(async () => {
-        setIsSearching(true);
-        try {
-          const result = await musicService.searchSpotify(value);
-          // Ignore responses for an older query that finished after a newer one
-          if (latestQueryRef.current !== value) return;
-          setSpotifyEnabled(result.spotifyEnabled);
-          setSearchSource(result.source);
-          setSearchResults(result.data);
-          if (!result.spotifyEnabled) {
-            // Keep what the guest typed as the song title so they can just add the artist
-            setManualMode(true);
-            setManualTitle((current) => current || value.trim());
-            toast(result.message || 'Busca no Spotify indisponível. Digite a música manualmente.', { icon: '✏️' });
-          }
-        } catch {
-          if (latestQueryRef.current === value) setSearchResults([]);
-        } finally {
-          if (latestQueryRef.current === value) setIsSearching(false);
-        }
+      const token = `${activeProvider}:${value}`;
+      latestQueryRef.current = token;
+      debounceRef.current = setTimeout(() => {
+        executeSearch(value, activeProvider);
       }, 450);
     },
-    [] // eslint-disable-line react-hooks/exhaustive-deps
+    [provider, executeSearch] // eslint-disable-line react-hooks/exhaustive-deps
   );
+
+  const handleProviderChange = (nextProvider: MusicSearchProvider) => {
+    setProvider(nextProvider);
+    setSelectedTrack(null);
+    setProviderNotice(null);
+    audio.stop();
+    if (query.trim().length >= 2) {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      executeSearch(query.trim(), nextProvider);
+    }
+  };
 
   // Submit mutation
   const submitMutation = useMutation({
@@ -412,7 +442,7 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
           <div>
             <div className="font-bold text-slate-900 text-sm">Pedir Música ao DJ</div>
             <div className="text-xs text-slate-500">
-              {isLoading ? '...' : `${totalSongs}/${MAX_SONGS} músicas na lista`}
+              {isLoading ? '...' : `${totalSongs}/${maxSongs} músicas na lista`}
             </div>
           </div>
         </div>
@@ -477,12 +507,36 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
             </div>
           )}
 
-          {/* Spotify search */}
+          {/* Catalog search (Spotify & Deezer) */}
           {!manualMode && (
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-700">
-                Buscar música
-              </label>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label className="block text-xs font-bold text-slate-700">
+                  Buscar no Spotify e Deezer
+                </label>
+                <div className="inline-flex rounded-xl bg-slate-100 p-0.5 gap-0.5" role="group" aria-label="Plataforma de busca">
+                  {(
+                    [
+                      { id: 'all', label: 'Ambos' },
+                      { id: 'spotify', label: 'Spotify' },
+                      { id: 'deezer', label: 'Deezer' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleProviderChange(opt.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                        provider === opt.id
+                          ? 'bg-white text-violet-700 shadow-xs'
+                          : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
@@ -507,9 +561,19 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
                 )}
               </div>
 
+              {providerNotice && (
+                <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                  {providerNotice}
+                </p>
+              )}
+
               {searchResults.length > 0 && !selectedTrack && searchSource && (
                 <p className="text-[10px] text-slate-400">
-                  Resultados do {searchSource === 'spotify' ? 'Spotify' : 'catálogo Deezer (Spotify indisponível no momento)'}
+                  {searchSource === 'all'
+                    ? 'Resultados combinados de Spotify e Deezer'
+                    : searchSource === 'spotify'
+                      ? 'Resultados do Spotify'
+                      : 'Resultados compatíveis com Spotify e Deezer'}
                 </p>
               )}
 
@@ -519,6 +583,7 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
                   {searchResults.map((track) => {
                     const isPlaying = audio.isPlaying(track.previewUrl);
                     const hasPreview = !!track.previewUrl;
+                    const trackSource = track.source ?? getTrackSource(track.id);
                     return (
                       <div key={track.id} className="flex items-center gap-3 px-4 py-3 hover:bg-violet-50 transition-colors">
                         {/* Album art with play overlay */}
@@ -541,7 +606,19 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
 
                         {/* Track info — click to SELECT */}
                         <button type="button" onClick={() => handleSelectSpotifyTrack(track)} className="flex-1 min-w-0 text-left">
-                          <div className="font-semibold text-sm text-slate-900 truncate">{track.title}</div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-sm text-slate-900 truncate">{track.title}</span>
+                            {trackSource === 'spotify' && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 bg-green-100 text-green-700 rounded-full shrink-0">
+                                SPOTIFY
+                              </span>
+                            )}
+                            {trackSource === 'deezer' && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded-full shrink-0">
+                                DEEZER
+                              </span>
+                            )}
+                          </div>
                           <div className="text-xs text-slate-500 truncate">{track.artist}</div>
                         </button>
 
@@ -596,7 +673,19 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="font-bold text-sm text-violet-900 truncate">{selectedTrack.title}</div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold text-sm text-violet-900 truncate">{selectedTrack.title}</span>
+                        {(selectedTrack.source ?? getTrackSource(selectedTrack.id)) === 'spotify' && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 bg-green-100 text-green-700 rounded-full shrink-0">
+                            SPOTIFY
+                          </span>
+                        )}
+                        {(selectedTrack.source ?? getTrackSource(selectedTrack.id)) === 'deezer' && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded-full shrink-0">
+                            DEEZER
+                          </span>
+                        )}
+                      </div>
                       <div className="text-xs text-violet-600 truncate">{selectedTrack.artist}</div>
                       {selectedTrack.albumName && (
                         <div className="text-[10px] text-violet-500 truncate">{selectedTrack.albumName}</div>
@@ -662,7 +751,7 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
             <div className="flex items-center gap-2 p-3 bg-amber-50 rounded-2xl border border-amber-200">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
               <p className="text-xs text-amber-800 font-medium">
-                A lista está cheia! O DJ já tem {MAX_SONGS} músicas na fila.
+                A lista está cheia! O DJ já tem {maxSongs} músicas na fila.
               </p>
             </div>
           )}
@@ -698,10 +787,12 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
             <div className="pt-2">
               <div className="text-xs font-bold text-slate-700 mb-3 flex items-center gap-1.5">
                 <Disc3 className="w-3.5 h-3.5 text-violet-500" />
-                Lista do DJ ({totalSongs}/{MAX_SONGS})
+                Lista do DJ ({totalSongs}/{maxSongs})
               </div>
               <div className="space-y-2">
-                {songs.map((song, idx) => (
+                {songs.map((song, idx) => {
+                  const songSource = getTrackSource(song.spotifyTrackId);
+                  return (
                   <div key={song.id}
                     className={`flex items-center gap-3 p-2.5 rounded-xl border transition-colors ${
                       song.status === 'played' ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-white border-slate-200'
@@ -728,7 +819,19 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-xs text-slate-900 truncate">{song.title}</div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-xs text-slate-900 truncate">{song.title}</span>
+                        {songSource === 'spotify' && (
+                          <span className="text-[8px] font-bold px-1.5 py-0.5 bg-green-100 text-green-700 rounded-full shrink-0">
+                            SPOTIFY
+                          </span>
+                        )}
+                        {songSource === 'deezer' && (
+                          <span className="text-[8px] font-bold px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded-full shrink-0">
+                            DEEZER
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[10px] text-slate-500 truncate">{song.artist}</div>
                     </div>
 
@@ -739,7 +842,8 @@ export const DJMusicRequestWidget: React.FC<DJMusicRequestWidgetProps> = ({ even
                       )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Mini player for queue previews */}

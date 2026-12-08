@@ -1,6 +1,16 @@
 import { api } from './api';
 import { MusicRequest, MusicListResponse, SpotifyTrack } from '../types';
 
+export type MusicSearchProvider = 'all' | 'spotify' | 'deezer';
+
+export interface MusicSearchResponse {
+  data: SpotifyTrack[];
+  spotifyEnabled: boolean;
+  source?: MusicSearchProvider;
+  providers?: { spotify: boolean; deezer: boolean };
+  message?: string;
+}
+
 export const musicService = {
   /** List all song requests for an event (public) */
   async getEventMusic(uuid: string): Promise<MusicListResponse> {
@@ -60,14 +70,14 @@ export const musicService = {
     await api.delete(`/api/events/${eventId}/djs/${userId}`);
   },
 
-  /** Search Spotify tracks via backend proxy */
-  async searchSpotify(query: string): Promise<{
-    data: SpotifyTrack[];
-    spotifyEnabled: boolean;
-    source?: 'spotify' | 'deezer';
-    message?: string;
-  }> {
-    const res = await api.get('/api/spotify/search', { params: { q: query } });
+  /** Search Spotify and/or Deezer tracks via backend proxy */
+  async searchTracks(query: string, provider: MusicSearchProvider = 'all'): Promise<MusicSearchResponse> {
+    const res = await api.get('/api/music/search', { params: { q: query, provider } });
     return res.data;
+  },
+
+  /** Backwards-compatible alias for track search */
+  async searchSpotify(query: string, provider: MusicSearchProvider = 'all'): Promise<MusicSearchResponse> {
+    return this.searchTracks(query, provider);
   },
 };

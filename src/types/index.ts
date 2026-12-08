@@ -144,6 +144,7 @@ export interface MusicRequest {
 
 export interface SpotifyTrack {
   id: string;
+  source?: 'spotify' | 'deezer';
   title: string;
   artist: string;
   albumName: string;
@@ -151,6 +152,7 @@ export interface SpotifyTrack {
   previewUrl: string | null;
   durationMs: number;
   spotifyUrl: string;
+  deezerUrl?: string;
 }
 
 export interface MusicListResponse {
@@ -159,6 +161,7 @@ export interface MusicListResponse {
   max: number;
   enabled: boolean;
   spotifyEnabled: boolean;
+  providers?: { spotify: boolean; deezer: boolean };
 }
 
 // ── Guests & Invitations Module ──────────────────────────────────────────

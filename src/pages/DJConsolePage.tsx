@@ -14,9 +14,11 @@ import {
   CheckCircle2,
   RefreshCw,
   ListMusic,
+  ExternalLink,
 } from 'lucide-react';
 import { musicService } from '../services/music.service';
 import { MusicRequest } from '../types';
+import { getDeezerTrackId, getTrackPlatformUrls } from '../utils/musicLinks';
 import { Button } from '../components/UI/Button';
 import toast from 'react-hot-toast';
 
@@ -45,30 +47,13 @@ const STATUS_ICONS: Record<MusicRequest['status'], React.ReactNode> = {
 
 type FilterTab = 'all' | MusicRequest['status'];
 
-/**
- * Where a request's full track lives. Songs picked from the Deezer fallback search
- * are stored as "deezer:<id>" in spotifyTrackId; typed-in songs have no id at all.
- */
-function getExternalTrack(song: MusicRequest): { source: 'spotify' | 'deezer' | null; url: string; label: string } {
-  const id = song.spotifyTrackId;
-  if (id?.startsWith('deezer:')) {
-    return { source: 'deezer', url: `https://www.deezer.com/track/${id.slice('deezer:'.length)}`, label: 'Abrir no Deezer' };
-  }
-  if (id) {
-    return { source: 'spotify', url: `https://open.spotify.com/track/${id}`, label: 'Abrir no Spotify' };
-  }
-  return {
-    source: null,
-    url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${song.title} ${song.artist}`)}`,
-    label: 'Buscar no YouTube',
-  };
-}
-
 const DJ_ACTION_TONES = {
   violet: 'text-violet-300 bg-violet-500/10 hover:bg-violet-500/25 border-violet-400/20',
   emerald: 'text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/25 border-emerald-400/20',
   blue: 'text-blue-300 bg-blue-500/10 hover:bg-blue-500/25 border-blue-400/20',
   red: 'text-red-300 bg-red-500/10 hover:bg-red-500/25 border-red-400/20',
+  spotify: 'text-green-300 bg-green-500/10 hover:bg-green-500/25 border-green-400/20',
+  deezer: 'text-purple-300 bg-purple-500/10 hover:bg-purple-500/25 border-purple-400/20',
 } as const;
 
 /** Song action in the DJ console: icon on the left and the action name beside it. */
@@ -98,8 +83,8 @@ export const DJConsolePage: React.FC = () => {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterTab>('all');
   const [playingId, setPlayingId] = useState<string | null>(null);
-  // Song whose Spotify player (embed) is open under its row
-  const [spotifyEmbedId, setSpotifyEmbedId] = useState<string | null>(null);
+  // Song whose inline player (Spotify or Deezer embed) is open under its row
+  const [embedTarget, setEmbedTarget] = useState<{ id: string; provider: 'spotify' | 'deezer' } | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Stop any preview when leaving the page
@@ -114,12 +99,12 @@ export const DJConsolePage: React.FC = () => {
     audioRef.current?.pause();
     audioRef.current = null;
     setPlayingId(null);
-    setSpotifyEmbedId(null);
+    setEmbedTarget(null);
   };
 
   const handlePlay = (song: MusicRequest) => {
-    // Same song playing (audio preview or open Spotify player) → stop
-    if (playingId === song.id || spotifyEmbedId === song.id) {
+    // Same song playing (audio preview or open embed player) -> stop
+    if (playingId === song.id || embedTarget?.id === song.id) {
       stopPreview();
       return;
     }
@@ -143,15 +128,18 @@ export const DJConsolePage: React.FC = () => {
       return;
     }
 
-    // Spotify track without an audio preview (Spotify no longer provides most of them):
-    // show Spotify's own player inline — 30s preview, or the full track when logged in to Spotify
-    if (getExternalTrack(song).source === 'spotify') {
-      setSpotifyEmbedId(song.id);
+    const { source } = getTrackPlatformUrls(song);
+    if (source === 'spotify') {
+      setEmbedTarget({ id: song.id, provider: 'spotify' });
+      return;
+    }
+    if (source === 'deezer') {
+      setEmbedTarget({ id: song.id, provider: 'deezer' });
       return;
     }
 
-    // Otherwise open the track where it came from, or search it on YouTube
-    window.open(getExternalTrack(song).url, '_blank', 'noopener,noreferrer');
+    // Manual song: search on YouTube
+    window.open(getTrackPlatformUrls(song).youtubeUrl, '_blank', 'noopener,noreferrer');
   };
 
   const { data: musicData, isLoading, refetch } = useQuery({
@@ -163,6 +151,7 @@ export const DJConsolePage: React.FC = () => {
 
   const songs = musicData?.data ?? [];
   const total = musicData?.total ?? 0;
+  const maxSongs = musicData?.max ?? MAX_SONGS;
 
   const counts = {
     all: songs.length,
@@ -237,7 +226,7 @@ export const DJConsolePage: React.FC = () => {
             <div>
               <h1 className="text-sm font-black text-white leading-tight">Painel do DJ</h1>
               <p className="text-[11px] text-white/50">
-                {total}/{MAX_SONGS} pedidos • atualiza a cada 15s
+                {total}/{maxSongs} pedidos • Spotify e Deezer • atualiza a cada 15s
               </p>
             </div>
           </div>
@@ -333,8 +322,9 @@ export const DJConsolePage: React.FC = () => {
                 const isPlayed = song.status === 'played';
                 const isRejected = song.status === 'rejected';
 
-                const track = getExternalTrack(song);
-                const isListening = playingId === song.id || spotifyEmbedId === song.id;
+                const track = getTrackPlatformUrls(song);
+                const deezerId = getDeezerTrackId(song.spotifyTrackId);
+                const isListening = playingId === song.id || embedTarget?.id === song.id;
 
                 return (
                   <div key={song.id} className="px-5 py-4 transition-colors hover:bg-white/5 space-y-3">
@@ -400,7 +390,7 @@ export const DJConsolePage: React.FC = () => {
                       </span>
                     </div>
 
-                    {/* Actions: icon on the left + action name, like every other button */}
+                    {/* Actions: preview/player + Spotify + Deezer + status controls */}
                     <div className="flex flex-wrap items-center gap-2 sm:pl-8">
                       <DJActionButton
                         onClick={() => handlePlay(song)}
@@ -411,12 +401,34 @@ export const DJConsolePage: React.FC = () => {
                             : song.spotifyPreviewUrl
                               ? 'Ouvir prévia'
                               : track.source === 'spotify'
-                                ? 'Ouvir no Spotify'
-                                : track.label
+                                ? 'Player Spotify'
+                                : track.source === 'deezer'
+                                  ? 'Player Deezer'
+                                  : 'Buscar no YouTube'
                         }
                         tone="violet"
                         active={isListening}
                       />
+                      <a
+                        href={track.spotifyUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex items-center gap-1.5 min-h-9 px-3 rounded-xl border text-xs font-semibold transition-colors ${DJ_ACTION_TONES.spotify}`}
+                        title={track.source === 'spotify' ? 'Abrir faixa no Spotify' : 'Buscar esta música no Spotify'}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>{track.source === 'spotify' ? 'Abrir no Spotify' : 'Spotify'}</span>
+                      </a>
+                      <a
+                        href={track.deezerUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex items-center gap-1.5 min-h-9 px-3 rounded-xl border text-xs font-semibold transition-colors ${DJ_ACTION_TONES.deezer}`}
+                        title={track.source === 'deezer' ? 'Abrir faixa no Deezer' : 'Buscar esta música no Deezer'}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>{track.source === 'deezer' ? 'Abrir no Deezer' : 'Deezer'}</span>
+                      </a>
                       {isUpdating ? (
                         <Loader2 className="w-4 h-4 animate-spin text-violet-400" />
                       ) : (
@@ -459,13 +471,23 @@ export const DJConsolePage: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Spotify's own player: 30s preview, or the full track when logged in to Spotify */}
-                    {spotifyEmbedId === song.id && song.spotifyTrackId && (
+                    {/* Spotify inline player */}
+                    {embedTarget?.id === song.id && embedTarget.provider === 'spotify' && song.spotifyTrackId && (
                       <iframe
                         title={`Spotify: ${song.title} — ${song.artist}`}
                         src={`https://open.spotify.com/embed/track/${encodeURIComponent(song.spotifyTrackId)}?theme=0`}
                         className="w-full h-[80px] rounded-xl border-0 sm:ml-8 sm:w-[calc(100%-2rem)]"
                         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                        loading="lazy"
+                      />
+                    )}
+                    {/* Deezer inline player */}
+                    {embedTarget?.id === song.id && embedTarget.provider === 'deezer' && deezerId && (
+                      <iframe
+                        title={`Deezer: ${song.title} — ${song.artist}`}
+                        src={`https://widget.deezer.com/widget/dark/track/${encodeURIComponent(deezerId)}`}
+                        className="w-full h-[90px] rounded-xl border-0 sm:ml-8 sm:w-[calc(100%-2rem)]"
+                        allow="encrypted-media; clipboard-write"
                         loading="lazy"
                       />
                     )}
