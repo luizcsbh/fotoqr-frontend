@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { QrCode, Camera, LogOut, Menu, X, PlusCircle, LayoutDashboard, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { QrCode, Camera, LogOut, Menu, X, PlusCircle, LayoutDashboard, ShieldCheck, User as UserIcon, Sparkles } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Button } from '../UI/Button';
 import { isSuperAdmin } from '../../utils/roles';
@@ -104,6 +104,18 @@ export const Header: React.FC = () => {
                 >
                   <UserIcon className="w-4 h-4" />
                   <span>Meu perfil</span>
+                </Link>
+
+                <Link
+                  to="/planos"
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                    isActive('/planos')
+                      ? 'bg-indigo-50 text-indigo-700'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  }`}
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Planos</span>
                 </Link>
 
                 <div className="h-6 w-px bg-slate-200 mx-2" />
@@ -264,6 +276,19 @@ export const Header: React.FC = () => {
               >
                 <UserIcon className="w-5 h-5" />
                 Meu perfil
+              </Link>
+
+              <Link
+                to="/planos"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
+                  isActive('/planos')
+                    ? 'bg-indigo-50 text-indigo-700'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <Sparkles className="w-5 h-5" />
+                Planos & Cota
               </Link>
 
               <button

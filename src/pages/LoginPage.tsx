@@ -2,14 +2,17 @@ import React, { FormEvent, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Building2,
   Camera,
   CheckCircle2,
   Mail,
   QrCode,
+  Sparkles,
   UserRound,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/auth.service';
+import { AccountType } from '../types';
 import { Card } from '../components/UI/Card';
 import { Button } from '../components/UI/Button';
 import { PasswordInput } from '../components/UI/PasswordInput';
@@ -31,6 +34,8 @@ export const LoginPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const isRegistering = searchParams.get('mode') === 'register';
   const [name, setName] = useState('');
+  const [accountType, setAccountType] = useState<AccountType>('personal');
+  const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
@@ -56,7 +61,7 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       if (isRegistering) {
-        await authService.register(name, email, password);
+        await authService.register(name, email, password, accountType, companyName);
       } else {
         await authService.login(email, password);
       }
@@ -132,27 +137,99 @@ export const LoginPage: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {isRegistering && (
-              <div>
-                <label htmlFor="name" className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  Nome
-                </label>
-                <div className="relative">
-                  <UserRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input
-                    id="name"
-                    name="name"
-                    type="text"
-                    autoComplete="name"
-                    required
-                    minLength={2}
-                    maxLength={255}
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder="Seu nome"
-                    className="h-11 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
-                  />
+              <>
+                <div>
+                  <span className="block text-sm font-semibold text-slate-700 mb-2">
+                    Como você vai usar o FotoQR?
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setAccountType('personal')}
+                      className={`text-left p-3 rounded-xl border-2 transition-all ${
+                        accountType === 'personal'
+                          ? 'border-brand-600 bg-brand-50/60 shadow-xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 font-bold text-xs text-slate-900">
+                        <Camera className="w-4 h-4 text-brand-600 shrink-0" />
+                        <span>Uso Pessoal</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                        Quero apenas criar um álbum QR e compartilhar fotos da minha festa.
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setAccountType('company')}
+                      className={`text-left p-3 rounded-xl border-2 transition-all ${
+                        accountType === 'company'
+                          ? 'border-indigo-600 bg-indigo-50/60 shadow-xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 font-bold text-xs text-slate-900">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Building2 className="w-4 h-4 text-indigo-600 shrink-0" />
+                          Empresa de Eventos
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+                          <Sparkles className="w-2.5 h-2.5" />
+                          Com IA
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                        Cerimonial, produtora ou casa de festas: convites, portaria, equipe e maior cota.
+                      </p>
+                    </button>
+                  </div>
                 </div>
-              </div>
+
+                <div>
+                  <label htmlFor="name" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    {accountType === 'company' ? 'Seu nome (responsável)' : 'Nome'}
+                  </label>
+                  <div className="relative">
+                    <UserRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <input
+                      id="name"
+                      name="name"
+                      type="text"
+                      autoComplete="name"
+                      required
+                      minLength={2}
+                      maxLength={255}
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="Seu nome"
+                      className="h-11 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                    />
+                  </div>
+                </div>
+
+                {accountType === 'company' && (
+                  <div>
+                    <label htmlFor="companyName" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                      Nome da empresa ou marca <span className="text-xs font-normal text-slate-400">(opcional)</span>
+                    </label>
+                    <div className="relative">
+                      <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input
+                        id="companyName"
+                        name="companyName"
+                        type="text"
+                        maxLength={255}
+                        value={companyName}
+                        onChange={(event) => setCompanyName(event.target.value)}
+                        placeholder="Ex.: Studio Luz Eventos"
+                        className="h-11 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             <div>

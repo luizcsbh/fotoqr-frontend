@@ -1,9 +1,21 @@
 import { api, resolveApiUrl } from './api';
-import { User } from '../types';
+import { AccountType, User } from '../types';
 
 export const authService = {
-  async register(name: string, email: string, password: string): Promise<void> {
-    const response = await api.post('/api/auth/register', { name, email, password });
+  async register(
+    name: string,
+    email: string,
+    password: string,
+    accountType: AccountType = 'personal',
+    companyName?: string
+  ): Promise<void> {
+    const response = await api.post('/api/auth/register', {
+      name,
+      email,
+      password,
+      accountType,
+      ...(companyName?.trim() && { companyName: companyName.trim() }),
+    });
     if (response.data?.success !== true || !response.data?.user?.id) {
       throw new Error('O servidor não confirmou a criação da conta.');
     }
@@ -44,6 +56,11 @@ export const authService = {
       avatar_url: avatarUrl,
       created_at: raw.createdAt || raw.created_at || '',
       role: raw.role,
+      accountType: raw.accountType,
+      ...(raw.organization && { organization: raw.organization }),
+      ...(raw.plan && { plan: raw.plan }),
+      ...(raw.subscription && { subscription: raw.subscription }),
+      ...(raw.usage && { usage: raw.usage }),
       ...(raw.scope && { scope: raw.scope }),
     };
   },

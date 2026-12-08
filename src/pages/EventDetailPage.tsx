@@ -59,16 +59,26 @@ export const EventDetailPage: React.FC = () => {
   const queryClient = useQueryClient();
 
   type TabType = 'photos' | 'guests' | 'invitations' | 'readers' | 'dj' | 'mural' | 'cover' | 'metrics';
-  const EVENT_TABS: { id: TabType; label: string; Icon: React.ElementType }[] = [
-    { id: 'photos', label: 'Galeria & Fotos', Icon: Camera },
-    { id: 'guests', label: 'Convidados', Icon: Users },
-    { id: 'invitations', label: 'Convites & Envios', Icon: QrCode },
-    { id: 'readers', label: 'Portaria & Leitores', Icon: ScanLine },
-    { id: 'dj', label: 'DJ & Playlist', Icon: Music2 },
-    { id: 'mural', label: 'Mural de Recados', Icon: MessageSquareHeart },
-    { id: 'cover', label: 'Capa & Convite', Icon: Palette },
-    { id: 'metrics', label: 'Métricas & Relatórios', Icon: BarChart3 },
+  const superUser = isSuperAdmin(user);
+  const features = user?.plan?.features;
+  const canUseInvitations = superUser || Boolean(features?.invitations);
+  const canUseCheckin = superUser || Boolean(features?.checkin);
+  const canUseDj = superUser || Boolean(features?.djPlaylist);
+  const canUseMessageWall = superUser || (features ? Boolean(features.messageWall) : true);
+  const canUseReports = superUser || Boolean(features?.reports);
+
+  const ALL_EVENT_TABS: { id: TabType; label: string; Icon: React.ElementType; allowed: boolean }[] = [
+    { id: 'photos', label: 'Galeria & Fotos', Icon: Camera, allowed: true },
+    { id: 'guests', label: 'Convidados', Icon: Users, allowed: canUseInvitations },
+    { id: 'invitations', label: 'Convites & Envios', Icon: QrCode, allowed: canUseInvitations },
+    { id: 'readers', label: 'Portaria & Leitores', Icon: ScanLine, allowed: canUseCheckin },
+    { id: 'dj', label: 'DJ & Playlist', Icon: Music2, allowed: canUseDj },
+    { id: 'mural', label: 'Mural de Recados', Icon: MessageSquareHeart, allowed: canUseMessageWall },
+    { id: 'cover', label: 'Capa & Convite', Icon: Palette, allowed: canUseInvitations },
+    { id: 'metrics', label: 'Métricas & Relatórios', Icon: BarChart3, allowed: canUseReports },
   ];
+  const EVENT_TABS = ALL_EVENT_TABS.filter((t) => t.allowed);
+  const allowedTabIds = new Set(EVENT_TABS.map((t) => t.id));
 
   const parseTab = (val?: string | null): TabType | null => {
     if (!val) return null;
@@ -84,20 +94,24 @@ export const EventDetailPage: React.FC = () => {
     return null;
   };
 
-  const initialTab = parseTab(routeTab) || parseTab(searchParams.get('tab')) || parseTab(searchParams.get('aba')) || 'photos';
+  const parsedInitial = parseTab(routeTab) || parseTab(searchParams.get('tab')) || parseTab(searchParams.get('aba')) || 'photos';
+  const initialTab = allowedTabIds.has(parsedInitial) ? parsedInitial : 'photos';
   const [activeTab, setActiveTabState] = useState<TabType>(initialTab);
 
   useEffect(() => {
     const tabFromUrl = parseTab(routeTab) || parseTab(searchParams.get('tab')) || parseTab(searchParams.get('aba'));
-    if (tabFromUrl && tabFromUrl !== activeTab) {
+    if (tabFromUrl && allowedTabIds.has(tabFromUrl) && tabFromUrl !== activeTab) {
       setActiveTabState(tabFromUrl);
+    } else if (!allowedTabIds.has(activeTab)) {
+      setActiveTabState('photos');
     }
     if (searchParams.get('edit') === 'true' || routeTab === 'edit' || routeTab === 'editar') {
       setIsEditModalOpen(true);
     }
-  }, [routeTab, searchParams]);
+  }, [routeTab, searchParams, canUseInvitations, canUseCheckin, canUseDj, canUseMessageWall, canUseReports]);
 
   const setActiveTab = (newTab: TabType) => {
+    if (!allowedTabIds.has(newTab)) return;
     setActiveTabState(newTab);
     setSearchParams({ tab: newTab }, { replace: true });
   };
@@ -151,8 +165,9 @@ export const EventDetailPage: React.FC = () => {
           : 'Evento pausado! Novos envios estão temporariamente suspensos.'
       );
     },
-    onError: () => {
-      toast.error('Erro ao atualizar status do evento.');
+    onError: (err: unknown) => {
+      const error = err as { message?: string };
+      toast.error(error?.message || 'Erro ao atualizar status do evento.');
     },
   });
 
@@ -169,8 +184,9 @@ export const EventDetailPage: React.FC = () => {
           : 'Playlist do DJ desativada. Novos pedidos de música estão bloqueados.'
       );
     },
-    onError: () => {
-      toast.error('Erro ao atualizar a playlist do DJ.');
+    onError: (err: unknown) => {
+      const error = err as { message?: string };
+      toast.error(error?.message || 'Erro ao atualizar a playlist do DJ.');
     },
   });
 
@@ -378,55 +394,59 @@ export const EventDetailPage: React.FC = () => {
             {event.is_active ? 'Evento Ativo' : 'Pausado'}
           </Button>
 
-          {/* Toggle DJ playlist button */}
-          <button
-            type="button"
-            onClick={() => djPlaylistMutation.mutate(!event.enable_dj_playlist)}
-            disabled={djPlaylistMutation.isPending}
-            title={
-              event.enable_dj_playlist
-                ? 'Clique para desativar a playlist do DJ'
-                : 'Clique para permitir que os convidados peçam músicas'
-            }
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-              event.enable_dj_playlist
-                ? 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100'
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <Music2 className={`w-3.5 h-3.5 ${event.enable_dj_playlist ? 'text-violet-600' : 'text-slate-400'}`} />
-            <span>{event.enable_dj_playlist ? 'Playlist DJ: Ativa' : 'Playlist DJ: Desativada'}</span>
-            {event.enable_dj_playlist ? (
-              <ToggleRight className="w-4 h-4 text-violet-600 ml-0.5" />
-            ) : (
-              <ToggleLeft className="w-4 h-4 text-slate-400 ml-0.5" />
-            )}
-          </button>
+          {/* Toggle DJ playlist button (only when enabled in plan) */}
+          {canUseDj && (
+            <button
+              type="button"
+              onClick={() => djPlaylistMutation.mutate(!event.enable_dj_playlist)}
+              disabled={djPlaylistMutation.isPending}
+              title={
+                event.enable_dj_playlist
+                  ? 'Clique para desativar a playlist do DJ'
+                  : 'Clique para permitir que os convidados peçam músicas'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                event.enable_dj_playlist
+                  ? 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <Music2 className={`w-3.5 h-3.5 ${event.enable_dj_playlist ? 'text-violet-600' : 'text-slate-400'}`} />
+              <span>{event.enable_dj_playlist ? 'Playlist DJ: Ativa' : 'Playlist DJ: Desativada'}</span>
+              {event.enable_dj_playlist ? (
+                <ToggleRight className="w-4 h-4 text-violet-600 ml-0.5" />
+              ) : (
+                <ToggleLeft className="w-4 h-4 text-slate-400 ml-0.5" />
+              )}
+            </button>
+          )}
 
           {/* Toggle guest message wall button */}
-          <button
-            type="button"
-            onClick={() => messageWallMutation.mutate(!event.enable_message_wall)}
-            disabled={messageWallMutation.isPending}
-            title={
-              event.enable_message_wall
-                ? 'Clique para desativar o mural de recados'
-                : 'Clique para os convidados deixarem recados que aparecem no telão'
-            }
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-              event.enable_message_wall
-                ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <MessageSquareHeart className={`w-3.5 h-3.5 ${event.enable_message_wall ? 'text-rose-500' : 'text-slate-400'}`} />
-            <span>{event.enable_message_wall ? 'Mural: Ativo' : 'Ativar mural'}</span>
-            {event.enable_message_wall ? (
-              <ToggleRight className="w-4 h-4 text-rose-500 ml-0.5" />
-            ) : (
-              <ToggleLeft className="w-4 h-4 text-slate-400 ml-0.5" />
-            )}
-          </button>
+          {canUseMessageWall && (
+            <button
+              type="button"
+              onClick={() => messageWallMutation.mutate(!event.enable_message_wall)}
+              disabled={messageWallMutation.isPending}
+              title={
+                event.enable_message_wall
+                  ? 'Clique para desativar o mural de recados'
+                  : 'Clique para os convidados deixarem recados que aparecem no telão'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                event.enable_message_wall
+                  ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <MessageSquareHeart className={`w-3.5 h-3.5 ${event.enable_message_wall ? 'text-rose-500' : 'text-slate-400'}`} />
+              <span>{event.enable_message_wall ? 'Mural: Ativo' : 'Ativar mural'}</span>
+              {event.enable_message_wall ? (
+                <ToggleRight className="w-4 h-4 text-rose-500 ml-0.5" />
+              ) : (
+                <ToggleLeft className="w-4 h-4 text-slate-400 ml-0.5" />
+              )}
+            </button>
+          )}
 
           {/* Toggle photo approval (moderation) button */}
           <button
@@ -593,7 +613,7 @@ export const EventDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Module Tabs Navigation: wraps into rows and stretches to fill the width, never scrolls sideways */}
+      {/* Module Tabs Navigation: only displays sections allowed by the user's plan */}
       <nav
         aria-label="Seções do evento"
         className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap bg-white p-2 rounded-2xl border border-slate-200/80"
@@ -636,7 +656,7 @@ export const EventDetailPage: React.FC = () => {
             {/* Left/Col 1 & 2: Stats cards & photo gallery */}
             <div className="lg:col-span-2 space-y-6">
               {/* Stats Bar */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div className="bg-white rounded-2xl p-5 border border-slate-200/80">
                   <div className="flex items-center gap-2 text-slate-400 text-xs font-medium mb-1">
                     <ImageIcon className="w-4 h-4 text-brand-600" />
@@ -655,9 +675,40 @@ export const EventDetailPage: React.FC = () => {
                   <div className="text-2xl font-black text-slate-900">
                     {stats?.total_size_bytes ? formatFileSize(stats.total_size_bytes) : '0 B'}
                   </div>
+                  {stats?.storage_limit_bytes !== undefined && (
+                    <div className="text-[11px] text-slate-400 mt-1">
+                      Conta: {formatFileSize(stats.org_storage_used_bytes ?? 0)} / {formatFileSize(stats.storage_limit_bytes)}
+                    </div>
+                  )}
                 </div>
 
-                <div className="bg-white rounded-2xl p-5 border border-slate-200/80 col-span-2 sm:col-span-1">
+                <div className="bg-white rounded-2xl p-5 border border-slate-200/80">
+                  <div className="flex items-center gap-2 text-slate-400 text-xs font-medium mb-1">
+                    <Sparkles className="w-4 h-4 text-indigo-600" />
+                    <span>Moderação IA</span>
+                  </div>
+                  {user?.plan?.features?.aiModeration || isSuperAdmin(user) ? (
+                    <>
+                      <div className="text-2xl font-black text-slate-900">
+                        {stats?.ai_analyses_count ?? 0}
+                      </div>
+                      {stats?.ai_credits_limit !== undefined && stats.ai_credits_limit > 0 && (
+                        <div className="text-[11px] text-slate-400 mt-1">
+                          Mês: {(stats.ai_credits_used ?? 0).toLocaleString('pt-BR')} / {stats.ai_credits_limit.toLocaleString('pt-BR')}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-sm font-bold text-slate-700 mt-1">Somente Empresa</div>
+                      <div className="text-[11px] text-slate-400 mt-1">
+                        Aprovação manual disponível
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="bg-white rounded-2xl p-5 border border-slate-200/80">
                   <div className="flex items-center gap-2 text-slate-400 text-xs font-medium mb-1">
                     <Clock className="w-4 h-4 text-brand-600" />
                     <span>Status de Upload</span>
@@ -726,22 +777,22 @@ export const EventDetailPage: React.FC = () => {
       )}
 
       {/* Tab 2: Guest Management */}
-      {activeTab === 'guests' && (
+      {canUseInvitations && activeTab === 'guests' && (
         <GuestManager eventId={event.id} />
       )}
 
       {/* Tab 3: Invitation Management & Deliveries */}
-      {activeTab === 'invitations' && (
+      {canUseInvitations && activeTab === 'invitations' && (
         <InvitationManager eventId={event.id} eventTitle={event.title} />
       )}
 
       {/* Tab 4: QR Code Readers & Security */}
-      {activeTab === 'readers' && (
+      {canUseCheckin && activeTab === 'readers' && (
         <ReaderManager eventId={event.id} />
       )}
 
       {/* Tab 5: DJ & Playlist Management */}
-      {activeTab === 'dj' && (
+      {canUseDj && activeTab === 'dj' && (
         <DJManager
           eventId={event.id}
           eventUuid={event.uuid}
@@ -752,7 +803,7 @@ export const EventDetailPage: React.FC = () => {
       )}
 
       {/* Guest message wall */}
-      {activeTab === 'mural' && (
+      {canUseMessageWall && activeTab === 'mural' && (
         <MessageWallManager
           eventId={event.id}
           eventUuid={event.uuid}
@@ -763,7 +814,7 @@ export const EventDetailPage: React.FC = () => {
       )}
 
       {/* Tab 6: Cover & Invitation Design */}
-      {activeTab === 'cover' && (
+      {canUseInvitations && activeTab === 'cover' && (
         <CoverEditor
           eventId={event.id}
           eventTitle={event.title}
@@ -779,7 +830,7 @@ export const EventDetailPage: React.FC = () => {
       )}
 
       {/* Tab 8: Dashboard Metrics & Reports */}
-      {activeTab === 'metrics' && (
+      {canUseReports && activeTab === 'metrics' && (
         <EventDashboardHub eventId={event.id} />
       )}
 

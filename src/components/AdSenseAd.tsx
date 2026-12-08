@@ -10,19 +10,21 @@ interface AdSenseAdProps {
   slot?: string;
   placement: string;
   className?: string;
+  disabled?: boolean;
 }
 
 export const AdSenseAd: React.FC<AdSenseAdProps> = ({
   slot,
   placement,
   className = '',
+  disabled = false,
 }) => {
   const adRef = useRef<HTMLModElement>(null);
   const adSlot = slot?.trim();
   const consent = useCookieConsent();
-  // Nenhum bloco é exibido antes de o usuário responder ao aviso de cookies.
+  // Nenhum bloco é exibido antes de o usuário responder ao aviso de cookies ou quando o plano oculta anúncios.
   const hasDecided = consent !== null;
-  const enabled = hasDecided && isValidClient(clientId) && !!adSlot;
+  const enabled = !disabled && hasDecided && isValidClient(clientId) && !!adSlot;
 
   useEffect(() => {
     const el = adRef.current;

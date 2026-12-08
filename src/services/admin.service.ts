@@ -1,5 +1,5 @@
 import { api } from './api';
-import { AuditLogPage, ManagedUser, ManagedUserPage, ManagedUserRole } from '../types';
+import { AccountType, AuditLogPage, ManagedUser, ManagedUserPage, ManagedUserRole, PlanDefinition } from '../types';
 
 export interface AuditLogQuery {
   page?: number;
@@ -35,8 +35,35 @@ export const adminService = {
     return response.data.data;
   },
 
-  async createUser(data: { name: string; email: string; password: string; role: ManagedUserRole }): Promise<ManagedUser> {
+  async createUser(data: {
+    name: string;
+    email: string;
+    password: string;
+    role: ManagedUserRole;
+    accountType?: AccountType;
+    companyName?: string;
+    planSlug?: string;
+  }): Promise<ManagedUser> {
     const response = await api.post('/api/admin/users', data);
+    return response.data.data;
+  },
+
+  async getPlans(): Promise<PlanDefinition[]> {
+    const response = await api.get('/api/admin/plans');
+    return response.data.data ?? [];
+  },
+
+  async updateUserPlan(
+    id: number,
+    options: {
+      planSlug?: string;
+      status?: 'active' | 'past_due' | 'canceled' | 'trialing' | 'manual_grant';
+      extraStorageBytes?: number;
+      extraAiCredits?: number;
+      accountType?: AccountType;
+    }
+  ): Promise<ManagedUser> {
+    const response = await api.patch(`/api/admin/users/${id}/plan`, options);
     return response.data.data;
   },
 

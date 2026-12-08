@@ -1,12 +1,83 @@
 export type StorageMode = 'local' | 'fallback';
+export type AccountType = 'personal' | 'company';
+export type OrganizationMemberRole = 'owner' | 'admin' | 'operator';
+
+export interface PlanFeatures {
+  invitations: boolean;
+  checkin: boolean;
+  whatsappDispatch: boolean;
+  djPlaylist: boolean;
+  messageWall: boolean;
+  staffLinks: boolean;
+  reports: boolean;
+  aiModeration: boolean;
+  hideAds: boolean;
+  whiteLabel: boolean;
+}
+
+export interface PlanDefinition {
+  id: number;
+  slug: string;
+  name: string;
+  description?: string | null;
+  segment: AccountType;
+  priceCents: number;
+  billingInterval: string;
+  storageLimitBytes: number;
+  aiCreditsMonthly: number;
+  maxActiveEvents: number | null;
+  maxMembers: number | null;
+  retentionDays: number | null;
+  features: PlanFeatures;
+}
+
+export interface AccountOrganization {
+  id: number;
+  name: string;
+  slug: string;
+  type: AccountType;
+  memberRole: OrganizationMemberRole;
+}
+
+export interface AccountUsage {
+  storageBytesUsed: number;
+  storageLimitBytes: number;
+  aiCreditsUsed: number;
+  aiCreditsLimit: number;
+  aiPeriodStart: string;
+  activeEventsCount: number;
+  maxActiveEvents: number | null;
+}
+
+export interface AccountSubscription {
+  status: string;
+  currentPeriodStart: string;
+  currentPeriodEnd: string | null;
+  extraStorageBytes: number;
+  extraAiCredits: number;
+}
+
+export interface OrganizationMemberItem {
+  id: number;
+  userId: number;
+  name: string;
+  email: string;
+  role: OrganizationMemberRole;
+  createdAt: string;
+}
 
 export interface User {
   id: string;
   name: string;
   email: string;
   role?: string;
+  accountType?: AccountType;
   avatar_url?: string;
   created_at?: string;
+  organization?: AccountOrganization;
+  plan?: Omit<PlanDefinition, 'description' | 'storageLimitBytes' | 'aiCreditsMonthly'>;
+  subscription?: AccountSubscription;
+  usage?: AccountUsage;
   /**
    * Set when this session was opened by a DJ/reader exclusive link: it may only use that console
    * (the dashboard and the rest of the app are off-limits).
@@ -44,6 +115,9 @@ export interface Event {
   enable_message_wall?: boolean;
   qr_code_url?: string;
   photo_count?: number;
+  storage_bytes_used?: number;
+  hide_ads?: boolean;
+  white_label?: boolean;
   created_at: string;
   updated_at?: string;
 }
@@ -70,6 +144,12 @@ export interface EventStats {
   total_size_bytes?: number;
   last_upload_at?: string | null;
   active_events_count?: number;
+  ai_analyses_count?: number;
+  storage_limit_bytes?: number;
+  org_storage_used_bytes?: number;
+  ai_credits_used?: number;
+  ai_credits_limit?: number;
+  hide_ads?: boolean;
 }
 
 export interface CreateEventData {
@@ -336,6 +416,15 @@ export interface ManagedUser {
   name: string;
   email: string;
   role: string;
+  accountType?: AccountType;
+  organizationId?: number | null;
+  planSlug?: string | null;
+  planName?: string | null;
+  subscriptionStatus?: string | null;
+  storageBytesUsed?: number;
+  storageLimitBytes?: number;
+  aiCreditsUsed?: number;
+  aiCreditsLimit?: number;
   isActive: boolean;
   createdAt: string;
   eventCount: number;
