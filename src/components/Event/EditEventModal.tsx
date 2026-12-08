@@ -26,6 +26,8 @@ interface EditEventModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (updated: Event) => void;
+  canUseManualPhotoReview?: boolean;
+  canUseMessageWall?: boolean;
 }
 
 const CATEGORIES = [
@@ -60,6 +62,8 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  canUseManualPhotoReview = false,
+  canUseMessageWall = false,
 }) => {
   const queryClient = useQueryClient();
 
@@ -149,8 +153,12 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
       max_entries_per_invitation: maxEntries,
       is_active: isActive,
       enable_dj_playlist: enableDjPlaylist,
-      require_photo_approval: requirePhotoApproval,
-      enable_message_wall: enableMessageWall,
+      ...((canUseManualPhotoReview || !requirePhotoApproval)
+        ? { require_photo_approval: requirePhotoApproval }
+        : {}),
+      ...((canUseMessageWall || !enableMessageWall)
+        ? { enable_message_wall: enableMessageWall }
+        : {}),
       start_date: startDateTime ? new Date(startDateTime).toISOString() : undefined,
       end_date: endDateTime ? new Date(endDateTime).toISOString() : undefined,
       start_at: startDateTime ? new Date(startDateTime).toISOString() : undefined,
@@ -412,55 +420,57 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
               )}
             </div>
 
-            {/* Moderação de Fotos */}
-            <div
-              onClick={() => setRequirePhotoApproval(!requirePhotoApproval)}
-              className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer select-none transition-all ${
-                requirePhotoApproval
-                  ? 'border-amber-200 bg-amber-50/60'
-                  : 'border-slate-200 bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <ShieldCheck className={`w-4 h-4 ${requirePhotoApproval ? 'text-amber-600' : 'text-slate-400'}`} />
-                <div>
-                  <p className="text-xs font-bold text-slate-800">Moderação de Fotos</p>
-                  <p className="text-[11px] text-slate-500">
-                    {requirePhotoApproval ? 'Fotos dependem de aprovação' : 'Publicação instantânea'}
-                  </p>
+            {(canUseManualPhotoReview || requirePhotoApproval) && (
+              <div
+                onClick={() => setRequirePhotoApproval(!requirePhotoApproval)}
+                className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer select-none transition-all ${
+                  requirePhotoApproval
+                    ? 'border-amber-200 bg-amber-50/60'
+                    : 'border-slate-200 bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className={`w-4 h-4 ${requirePhotoApproval ? 'text-amber-600' : 'text-slate-400'}`} />
+                  <div>
+                    <p className="text-xs font-bold text-slate-800">Aprovação manual das fotos</p>
+                    <p className="text-[11px] text-slate-500">
+                      {requirePhotoApproval ? 'Fotos dependem de aprovação' : 'Publicação instantânea'}
+                    </p>
+                  </div>
                 </div>
+                {requirePhotoApproval ? (
+                  <ToggleRight className="w-5 h-5 text-amber-600 shrink-0" />
+                ) : (
+                  <ToggleLeft className="w-5 h-5 text-slate-400 shrink-0" />
+                )}
               </div>
-              {requirePhotoApproval ? (
-                <ToggleRight className="w-5 h-5 text-amber-600 shrink-0" />
-              ) : (
-                <ToggleLeft className="w-5 h-5 text-slate-400 shrink-0" />
-              )}
-            </div>
+            )}
 
-            {/* Mural de Recados */}
-            <div
-              onClick={() => setEnableMessageWall(!enableMessageWall)}
-              className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer select-none transition-all ${
-                enableMessageWall
-                  ? 'border-rose-200 bg-rose-50/60'
-                  : 'border-slate-200 bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <MessageSquareHeart className={`w-4 h-4 ${enableMessageWall ? 'text-rose-500' : 'text-slate-400'}`} />
-                <div>
-                  <p className="text-xs font-bold text-slate-800">Mural de Recados</p>
-                  <p className="text-[11px] text-slate-500">
-                    {enableMessageWall ? 'Ativo no Telão' : 'Desativado'}
-                  </p>
+            {(canUseMessageWall || enableMessageWall) && (
+              <div
+                onClick={() => setEnableMessageWall(!enableMessageWall)}
+                className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer select-none transition-all ${
+                  enableMessageWall
+                    ? 'border-rose-200 bg-rose-50/60'
+                    : 'border-slate-200 bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <MessageSquareHeart className={`w-4 h-4 ${enableMessageWall ? 'text-rose-500' : 'text-slate-400'}`} />
+                  <div>
+                    <p className="text-xs font-bold text-slate-800">Mural de Recados</p>
+                    <p className="text-[11px] text-slate-500">
+                      {enableMessageWall ? 'Ativo no Telão' : 'Desativado'}
+                    </p>
+                  </div>
                 </div>
+                {enableMessageWall ? (
+                  <ToggleRight className="w-5 h-5 text-rose-500 shrink-0" />
+                ) : (
+                  <ToggleLeft className="w-5 h-5 text-slate-400 shrink-0" />
+                )}
               </div>
-              {enableMessageWall ? (
-                <ToggleRight className="w-5 h-5 text-rose-500 shrink-0" />
-              ) : (
-                <ToggleLeft className="w-5 h-5 text-slate-400 shrink-0" />
-              )}
-            </div>
+            )}
           </div>
         </div>
 

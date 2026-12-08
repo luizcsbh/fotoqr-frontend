@@ -40,7 +40,6 @@ export const AdminUsersPage: React.FC = () => {
   const [planTarget, setPlanTarget] = useState<ManagedUser | null>(null);
   const [planSlugInput, setPlanSlugInput] = useState('personal_free');
   const [extraStorageGbInput, setExtraStorageGbInput] = useState('0');
-  const [extraAiInput, setExtraAiInput] = useState('0');
 
   const { data: catalogPlans = [] } = useQuery({
     queryKey: ['admin', 'plans'],
@@ -124,14 +123,12 @@ export const AdminUsersPage: React.FC = () => {
       id: number;
       planSlug: string;
       extraStorageBytes: number;
-      extraAiCredits: number;
       accountType?: AccountType;
     }) =>
       adminService.updateUserPlan(args.id, {
         planSlug: args.planSlug,
         status: 'manual_grant',
         extraStorageBytes: args.extraStorageBytes,
-        extraAiCredits: args.extraAiCredits,
         accountType: args.accountType,
       }),
     onSuccess: (updated) => {
@@ -334,11 +331,6 @@ export const AdminUsersPage: React.FC = () => {
                               Storage: {formatFileSize(u.storageBytesUsed ?? 0)} / {formatFileSize(u.storageLimitBytes)}
                             </span>
                           )}
-                          {u.aiCreditsLimit !== undefined && (
-                            <span className="text-slate-500">
-                              · IA: {(u.aiCreditsUsed ?? 0).toLocaleString('pt-BR')} / {u.aiCreditsLimit.toLocaleString('pt-BR')}
-                            </span>
-                          )}
                         </div>
                       )}
                     </div>
@@ -370,12 +362,11 @@ export const AdminUsersPage: React.FC = () => {
                       variant="outline"
                       size="sm"
                       disabled={Boolean(locked) || isBusy}
-                      title={locked ?? 'Alterar plano e cotas de armazenamento/IA'}
+                      title={locked ?? 'Alterar plano e cota de armazenamento'}
                       onClick={() => {
                         setPlanTarget(u);
                         setPlanSlugInput(u.planSlug || (u.accountType === 'company' ? 'company_pro' : 'personal_free'));
                         setExtraStorageGbInput('0');
-                        setExtraAiInput('0');
                       }}
                       leftIcon={<Sparkles className="w-4 h-4 text-indigo-600" />}
                     >
@@ -445,7 +436,7 @@ export const AdminUsersPage: React.FC = () => {
         onClose={() => !planMutation.isPending && setPlanTarget(null)}
         maxWidth="sm"
         title={planTarget ? `Plano & Cotas — ${planTarget.name}` : 'Plano & Cotas'}
-        description="Defina o segmento, plano ativo e cotas extras de armazenamento e IA."
+        description="Defina o segmento, plano ativo e cota extra de armazenamento."
         footer={
           <>
             <Button variant="secondary" size="sm" onClick={() => setPlanTarget(null)} disabled={planMutation.isPending}>
@@ -458,12 +449,10 @@ export const AdminUsersPage: React.FC = () => {
                 if (!planTarget) return;
                 const chosen = catalogPlans.find((p) => p.slug === planSlugInput);
                 const extraBytes = Math.max(0, Number(extraStorageGbInput) || 0) * 1024 * 1024 * 1024;
-                const extraAi = Math.max(0, Math.floor(Number(extraAiInput) || 0));
                 planMutation.mutate({
                   id: planTarget.id,
                   planSlug: planSlugInput,
                   extraStorageBytes: extraBytes,
-                  extraAiCredits: extraAi,
                   accountType: chosen?.segment,
                 });
               }}
@@ -483,12 +472,12 @@ export const AdminUsersPage: React.FC = () => {
             >
               {catalogPlans.map((p) => (
                 <option key={p.slug} value={p.slug}>
-                  [{p.segment === 'company' ? 'Empresa' : 'Pessoal'}] {p.name} — {formatFileSize(p.storageLimitBytes)} · {p.aiCreditsMonthly.toLocaleString('pt-BR')} IA/mês
+                  [{p.segment === 'company' ? 'Empresa' : 'Pessoal'}] {p.name} — {formatFileSize(p.storageLimitBytes)}
                 </option>
               ))}
             </select>
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <label className="block">
               <span className="text-xs font-semibold text-slate-700">Storage extra (GB)</span>
               <input
@@ -497,17 +486,6 @@ export const AdminUsersPage: React.FC = () => {
                 step={1}
                 value={extraStorageGbInput}
                 onChange={(e) => setExtraStorageGbInput(e.target.value)}
-                className={`${fieldClass} mt-1`}
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-semibold text-slate-700">IA extra (análises)</span>
-              <input
-                type="number"
-                min={0}
-                step={500}
-                value={extraAiInput}
-                onChange={(e) => setExtraAiInput(e.target.value)}
                 className={`${fieldClass} mt-1`}
               />
             </label>

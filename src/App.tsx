@@ -29,6 +29,7 @@ import { StaffAccessPage } from './pages/StaffAccessPage';
 import { TableCardPage } from './pages/TableCardPage';
 import { CookiePolicyPage } from './pages/CookiePolicyPage';
 import { PlansPage } from './pages/PlansPage';
+import { CompanyTeamPage } from './pages/CompanyTeamPage';
 import { AdminAuditPage } from './pages/AdminAuditPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 
@@ -97,6 +98,14 @@ export const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/equipe"
+          element={
+            <ProtectedRoute>
+              <CompanyTeamPage />
             </ProtectedRoute>
           }
         />

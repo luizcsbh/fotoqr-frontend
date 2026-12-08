@@ -436,11 +436,15 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
         <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
           {/* Disparar E-mail */}
           <Button
+            type="button"
             size="sm"
             variant="secondary"
             disabled={dispatching || invitations.length === 0}
             isLoading={dispatching && dispatchChannel === 'email'}
-            onClick={() => handleDispatchEmail(selectedIds.length > 0 ? selectedIds : undefined)}
+            onClick={(event) => {
+              event.preventDefault();
+              void handleDispatchEmail(selectedIds.length > 0 ? selectedIds : undefined);
+            }}
             className="flex items-center gap-2 font-semibold"
             leftIcon={<Mail className="w-4 h-4 text-indigo-600 shrink-0" />}
           >
@@ -453,11 +457,15 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
 
           {/* Disparar WhatsApp */}
           <Button
+            type="button"
             size="sm"
             variant="success"
             disabled={dispatching || invitations.length === 0}
             isLoading={dispatching && dispatchChannel === 'whatsapp'}
-            onClick={() => handleDispatchWhatsApp(selectedIds.length > 0 ? selectedIds : undefined)}
+            onClick={(event) => {
+              event.preventDefault();
+              void handleDispatchWhatsApp(selectedIds.length > 0 ? selectedIds : undefined);
+            }}
             className="flex items-center gap-2 font-semibold"
             leftIcon={<MessageSquare className="w-4 h-4 text-white shrink-0" />}
           >
@@ -595,21 +603,25 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
 
                           {/* 3. Ver Página Pública do Convite */}
                           {isCancelled ? (
-                            <span
+                            <button
+                              type="button"
+                              disabled
                               title="Convite cancelado (ações bloqueadas)"
-                              className="inline-flex items-center justify-center w-8 h-8 text-slate-300 cursor-not-allowed rounded-lg"
+                              className="gap-1.5 text-xs font-semibold min-h-9 px-3 py-1 inline-flex items-center justify-center rounded-lg text-slate-300 cursor-not-allowed"
                             >
                               <ExternalLink className="w-4 h-4 shrink-0" />
-                            </span>
+                              <span>Visualizar convite</span>
+                            </button>
                           ) : (
                             <a
                               href={`/convite/${inv.tokenHash}`}
                               target="_blank"
                               rel="noreferrer"
-                              title="Ver Página Pública do Convite"
-                              className="inline-flex items-center justify-center w-8 h-8 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                              title={`Visualizar convite de ${inv.guestName}`}
+                              className="gap-1.5 text-xs font-semibold min-h-9 px-3 py-1 inline-flex items-center justify-center rounded-lg text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 transition-colors"
                             >
                               <ExternalLink className="w-4 h-4 shrink-0" />
+                              <span>Visualizar convite</span>
                             </a>
                           )}
 

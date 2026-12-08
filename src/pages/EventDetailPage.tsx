@@ -64,8 +64,9 @@ export const EventDetailPage: React.FC = () => {
   const canUseInvitations = superUser || Boolean(features?.invitations);
   const canUseCheckin = superUser || Boolean(features?.checkin);
   const canUseDj = superUser || Boolean(features?.djPlaylist);
-  const canUseMessageWall = superUser || (features ? Boolean(features.messageWall) : true);
+  const canUseMessageWall = Boolean(features?.messageWall);
   const canUseReports = superUser || Boolean(features?.reports);
+  const canUseManualPhotoReview = Boolean(features?.manualPhotoReview);
 
   const ALL_EVENT_TABS: { id: TabType; label: string; Icon: React.ElementType; allowed: boolean }[] = [
     { id: 'photos', label: 'Galeria & Fotos', Icon: Camera, allowed: true },
@@ -216,12 +217,12 @@ export const EventDetailPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['pendingPhotos'] });
       toast.success(
         updated.require_photo_approval
-          ? 'Moderação ativada! Novas fotos só aparecem na galeria depois da sua aprovação.'
-          : 'Moderação desativada. Novas fotos aparecem na galeria na hora.'
+          ? 'Aprovação manual ativada. Novas fotos só aparecem na galeria depois da sua aprovação.'
+          : 'Aprovação manual desativada. Novas fotos aparecem na galeria na hora.'
       );
     },
     onError: () => {
-      toast.error('Erro ao atualizar a moderação de fotos.');
+      toast.error('Erro ao atualizar a aprovação manual.');
     },
   });
 
@@ -422,7 +423,7 @@ export const EventDetailPage: React.FC = () => {
           )}
 
           {/* Toggle guest message wall button */}
-          {canUseMessageWall && (
+          {(canUseMessageWall || event.enable_message_wall) && (
             <button
               type="button"
               onClick={() => messageWallMutation.mutate(!event.enable_message_wall)}
@@ -448,30 +449,32 @@ export const EventDetailPage: React.FC = () => {
             </button>
           )}
 
-          {/* Toggle photo approval (moderation) button */}
-          <button
-            type="button"
-            onClick={() => photoApprovalMutation.mutate(!event.require_photo_approval)}
-            disabled={photoApprovalMutation.isPending}
-            title={
-              event.require_photo_approval
-                ? 'Clique para publicar as fotos na hora, sem moderação'
-                : 'Clique para revisar as fotos dos convidados antes de aparecerem na galeria'
-            }
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-              event.require_photo_approval
-                ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <ShieldCheck className={`w-3.5 h-3.5 ${event.require_photo_approval ? 'text-amber-600' : 'text-slate-400'}`} />
-            <span>{event.require_photo_approval ? 'Moderação: Ativa' : 'Moderação: Desativada'}</span>
-            {event.require_photo_approval ? (
-              <ToggleRight className="w-4 h-4 text-amber-600 ml-0.5" />
-            ) : (
-              <ToggleLeft className="w-4 h-4 text-slate-400 ml-0.5" />
-            )}
-          </button>
+          {/* Toggle manual photo approval */}
+          {(canUseManualPhotoReview || event.require_photo_approval) && (
+            <button
+              type="button"
+              onClick={() => photoApprovalMutation.mutate(!event.require_photo_approval)}
+              disabled={photoApprovalMutation.isPending}
+              title={
+                event.require_photo_approval
+                  ? 'Clique para publicar as fotos na hora, sem aprovação manual'
+                  : 'Clique para revisar as fotos dos convidados antes de aparecerem na galeria'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                event.require_photo_approval
+                  ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <ShieldCheck className={`w-3.5 h-3.5 ${event.require_photo_approval ? 'text-amber-600' : 'text-slate-400'}`} />
+              <span>{event.require_photo_approval ? 'Aprovação manual: Ativa' : 'Aprovação manual: Desativada'}</span>
+              {event.require_photo_approval ? (
+                <ToggleRight className="w-4 h-4 text-amber-600 ml-0.5" />
+              ) : (
+                <ToggleLeft className="w-4 h-4 text-slate-400 ml-0.5" />
+              )}
+            </button>
+          )}
 
           {/* Delete event button */}
           <Button
@@ -643,20 +646,26 @@ export const EventDetailPage: React.FC = () => {
       {/* Tab 1: Photos & Live Gallery */}
       {activeTab === 'photos' && (
         <div className="space-y-6">
-          {/* Photo review queue & moderation controls */}
-          <PendingPhotosPanel
-            eventId={event.id}
-            approvalRequired={event.require_photo_approval}
-            onToggleApproval={() => photoApprovalMutation.mutate(!event.require_photo_approval)}
-            isTogglingApproval={photoApprovalMutation.isPending}
-          />
+          {/* Photo review queue and manual approval controls */}
+          {(canUseManualPhotoReview || event.require_photo_approval || (stats?.pending_photos ?? 0) > 0) && (
+            <PendingPhotosPanel
+              eventId={event.id}
+              approvalRequired={event.require_photo_approval}
+              onToggleApproval={
+                canUseManualPhotoReview || event.require_photo_approval
+                  ? () => photoApprovalMutation.mutate(!event.require_photo_approval)
+                  : undefined
+              }
+              isTogglingApproval={photoApprovalMutation.isPending}
+            />
+          )}
 
           {/* Grid: QR Code & Stats */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left/Col 1 & 2: Stats cards & photo gallery */}
             <div className="lg:col-span-2 space-y-6">
               {/* Stats Bar */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 <div className="bg-white rounded-2xl p-5 border border-slate-200/80">
                   <div className="flex items-center gap-2 text-slate-400 text-xs font-medium mb-1">
                     <ImageIcon className="w-4 h-4 text-brand-600" />
@@ -679,32 +688,6 @@ export const EventDetailPage: React.FC = () => {
                     <div className="text-[11px] text-slate-400 mt-1">
                       Conta: {formatFileSize(stats.org_storage_used_bytes ?? 0)} / {formatFileSize(stats.storage_limit_bytes)}
                     </div>
-                  )}
-                </div>
-
-                <div className="bg-white rounded-2xl p-5 border border-slate-200/80">
-                  <div className="flex items-center gap-2 text-slate-400 text-xs font-medium mb-1">
-                    <Sparkles className="w-4 h-4 text-indigo-600" />
-                    <span>Moderação IA</span>
-                  </div>
-                  {user?.plan?.features?.aiModeration || isSuperAdmin(user) ? (
-                    <>
-                      <div className="text-2xl font-black text-slate-900">
-                        {stats?.ai_analyses_count ?? 0}
-                      </div>
-                      {stats?.ai_credits_limit !== undefined && stats.ai_credits_limit > 0 && (
-                        <div className="text-[11px] text-slate-400 mt-1">
-                          Mês: {(stats.ai_credits_used ?? 0).toLocaleString('pt-BR')} / {stats.ai_credits_limit.toLocaleString('pt-BR')}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <div className="text-sm font-bold text-slate-700 mt-1">Somente Empresa</div>
-                      <div className="text-[11px] text-slate-400 mt-1">
-                        Aprovação manual disponível
-                      </div>
-                    </>
                   )}
                 </div>
 
@@ -876,6 +859,8 @@ export const EventDetailPage: React.FC = () => {
         event={event}
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
+        canUseManualPhotoReview={canUseManualPhotoReview}
+        canUseMessageWall={canUseMessageWall}
       />
     </div>
   );

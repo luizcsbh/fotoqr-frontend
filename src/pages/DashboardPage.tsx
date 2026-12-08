@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, FolderHeart, RefreshCw, AlertCircle, ShieldCheck, HardDrive, Sparkles, Building2, Camera, ArrowUpRight } from 'lucide-react';
+import { Plus, Search, FolderHeart, RefreshCw, AlertCircle, ShieldCheck, HardDrive, Building2, Camera, ArrowUpRight } from 'lucide-react';
 import { eventService } from '../services/event.service';
 import { EventCard } from '../components/Event/EventCard';
 import { CreateEventForm } from '../components/Event/CreateEventForm';
@@ -20,12 +20,11 @@ export const DashboardPage: React.FC = () => {
   const isSuperAdmin = user?.role === 'super_admin' || user?.role === 'platform_admin';
   const usage = user?.usage;
   const plan = user?.plan;
+  const canUseManualPhotoReview = Boolean(plan?.features?.manualPhotoReview);
+  const canUseMessageWall = Boolean(plan?.features?.messageWall);
   const isCompany = user?.accountType === 'company';
   const storagePct = usage && usage.storageLimitBytes > 0
     ? Math.min(100, Math.round((usage.storageBytesUsed / usage.storageLimitBytes) * 100))
-    : 0;
-  const aiPct = usage && usage.aiCreditsLimit > 0
-    ? Math.min(100, Math.round((usage.aiCreditsUsed / usage.aiCreditsLimit) * 100))
     : 0;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -166,7 +165,7 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 max-w-xl">
+            <div className="grid grid-cols-1 gap-4 flex-1 max-w-xl">
               {/* Storage Quota */}
               <div className="rounded-xl bg-slate-50 p-3 border border-slate-100">
                 <div className="flex items-center justify-between text-xs mb-1.5">
@@ -186,37 +185,6 @@ export const DashboardPage: React.FC = () => {
                     style={{ width: `${storagePct}%` }}
                   />
                 </div>
-              </div>
-
-              {/* AI Moderation Credits (Company plans only) */}
-              <div className="rounded-xl bg-slate-50 p-3 border border-slate-100">
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                    Moderação com IA
-                  </span>
-                  {plan.features.aiModeration ? (
-                    <span className="font-bold text-slate-900">
-                      {usage.aiCreditsUsed.toLocaleString('pt-BR')} / {usage.aiCreditsLimit.toLocaleString('pt-BR')}
-                    </span>
-                  ) : (
-                    <span className="font-semibold text-slate-500">Somente Empresa</span>
-                  )}
-                </div>
-                {plan.features.aiModeration ? (
-                  <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all ${
-                        aiPct >= 90 ? 'bg-amber-500' : 'bg-indigo-600'
-                      }`}
-                      style={{ width: `${aiPct}%` }}
-                    />
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-slate-500">
-                    Disponível nos planos Empresa.
-                  </p>
-                )}
               </div>
             </div>
 
@@ -349,6 +317,8 @@ export const DashboardPage: React.FC = () => {
               event={event}
               onToggleActive={handleToggle}
               isToggling={toggleMutation.isPending}
+              canUseManualPhotoReview={canUseManualPhotoReview}
+              canUseMessageWall={canUseMessageWall}
             />
           ))}
         </div>
@@ -368,6 +338,7 @@ export const DashboardPage: React.FC = () => {
           }}
           onCancel={() => setIsModalOpen(false)}
           isLoading={createMutation.isPending}
+          canUseManualPhotoReview={canUseManualPhotoReview}
         />
       </Modal>
     </div>

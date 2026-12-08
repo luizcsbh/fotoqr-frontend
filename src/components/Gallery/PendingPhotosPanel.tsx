@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, Check, Trash2, Loader2, CheckCheck, AlertTriangle, Eye } from 'lucide-react';
+import { ShieldCheck, Check, Trash2, Loader2, CheckCheck, Eye } from 'lucide-react';
 import { photoService } from '../../services/photo.service';
 import { ApiError } from '../../types';
 import { Button } from '../UI/Button';
@@ -29,7 +29,7 @@ export const PendingPhotosPanel: React.FC<PendingPhotosPanelProps> = ({
 }) => {
   const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
-  // Photos flagged (or not checked) by automatic moderation start blurred until the owner reveals them
+  // Photos that need extra attention start blurred until the owner reveals them
   const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
   const reveal = (photoId: string) => setRevealedIds((prev) => new Set(prev).add(photoId));
 
@@ -93,7 +93,7 @@ export const PendingPhotosPanel: React.FC<PendingPhotosPanelProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-sm font-bold text-slate-800">Moderação de fotos desativada</h4>
+              <h4 className="text-sm font-bold text-slate-800">Aprovação manual desativada</h4>
               <span className="text-[10px] font-bold uppercase bg-slate-200/70 text-slate-600 px-2 py-0.5 rounded-full">
                 Publicação imediata
               </span>
@@ -111,7 +111,7 @@ export const PendingPhotosPanel: React.FC<PendingPhotosPanelProps> = ({
             isLoading={isTogglingApproval}
             className="border-slate-300 text-slate-700 hover:bg-white hover:text-slate-900 shrink-0 font-semibold"
           >
-            Ativar Moderação de Fotos
+            Ativar aprovação manual
           </Button>
         )}
       </div>
@@ -132,12 +132,12 @@ export const PendingPhotosPanel: React.FC<PendingPhotosPanelProps> = ({
               </h3>
               {approvalRequired && (
                 <span className="text-[10px] font-bold uppercase bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
-                  Moderação Ativa
+                  Aprovação manual ativa
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Só aparecem na galeria, no telão e nos downloads depois que você aprovar. Fotos marcadas pela moderação automática chegam desfocadas.
+              As fotos aparecem na galeria, no telão e nos downloads depois da aprovação. Fotos que precisam de atenção ficam desfocadas até serem reveladas.
             </p>
           </div>
         </div>
@@ -163,7 +163,7 @@ export const PendingPhotosPanel: React.FC<PendingPhotosPanelProps> = ({
               isLoading={isTogglingApproval}
               className="text-xs text-amber-700 hover:bg-amber-50 font-medium"
             >
-              {approvalRequired ? 'Desativar Moderação' : 'Ativar Moderação'}
+              {approvalRequired ? 'Desativar aprovação manual' : 'Ativar aprovação manual'}
             </Button>
           )}
         </div>
@@ -199,17 +199,6 @@ export const PendingPhotosPanel: React.FC<PendingPhotosPanelProps> = ({
                       isHidden ? 'blur-xl scale-110' : ''
                     }`}
                   />
-                  {photo.review_reason && (
-                    <div className="absolute inset-x-0 top-0 p-2 bg-gradient-to-b from-black/70 to-transparent">
-                      <span
-                        className="inline-flex items-start gap-1 text-[10px] leading-tight font-semibold text-white"
-                        title={photo.review_reason}
-                      >
-                        <AlertTriangle className="w-3 h-3 text-red-300 shrink-0" />
-                        <span className="line-clamp-2">{photo.review_reason}</span>
-                      </span>
-                    </div>
-                  )}
                   {isHidden && (
                     <button
                       type="button"

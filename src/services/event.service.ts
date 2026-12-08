@@ -116,9 +116,7 @@ export const eventService = {
   },
 
   async setMessageWall(id: string, enabled: boolean): Promise<Event> {
-    const response = await api.patch(`/api/events/${id}/message-wall`, { enabled });
-    const raw = response.data?.data || response.data?.event || response.data;
-    return normalizeEvent(raw);
+    return eventService.updateEvent(id, { enable_message_wall: enabled });
   },
 
   async setPhotoApproval(id: string, enabled: boolean): Promise<Event> {

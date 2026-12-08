@@ -7,6 +7,7 @@ interface CreateEventFormProps {
   onSubmit: (data: CreateEventData) => Promise<void>;
   onCancel?: () => void;
   isLoading?: boolean;
+  canUseManualPhotoReview?: boolean;
 }
 
 const CATEGORIES = [
@@ -33,6 +34,7 @@ export const CreateEventForm: React.FC<CreateEventFormProps> = ({
   onSubmit,
   onCancel,
   isLoading = false,
+  canUseManualPhotoReview = false,
 }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -302,36 +304,37 @@ export const CreateEventForm: React.FC<CreateEventFormProps> = ({
             </div>
           </div>
 
-          {/* Photo Moderation Toggle */}
-          <div
-            onClick={() => setRequirePhotoApproval((prev) => !prev)}
-            className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
-              requirePhotoApproval
-                ? 'bg-amber-50/70 border-amber-300 ring-2 ring-amber-400/20'
-                : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-            }`}
-          >
-            <div className={`p-2 rounded-lg shrink-0 mt-0.5 ${
-              requirePhotoApproval ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-600'
-            }`}>
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800">Moderação de Fotos</span>
-                <input
-                  type="checkbox"
-                  checked={requirePhotoApproval}
-                  onChange={(e) => setRequirePhotoApproval(e.target.checked)}
-                  onClick={(e) => e.stopPropagation()}
-                  className="rounded-sm text-amber-600 focus:ring-amber-500"
-                />
+          {canUseManualPhotoReview && (
+            <div
+              onClick={() => setRequirePhotoApproval((prev) => !prev)}
+              className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
+                requirePhotoApproval
+                  ? 'bg-amber-50/70 border-amber-300 ring-2 ring-amber-400/20'
+                  : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+              }`}
+            >
+              <div className={`p-2 rounded-lg shrink-0 mt-0.5 ${
+                requirePhotoApproval ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-600'
+              }`}>
+                <ShieldCheck className="w-4 h-4" />
               </div>
-              <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
-                Fotos dos convidados só aparecem na galeria após sua aprovação.
-              </p>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">Aprovação manual das fotos</span>
+                  <input
+                    type="checkbox"
+                    checked={requirePhotoApproval}
+                    onChange={(e) => setRequirePhotoApproval(e.target.checked)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="rounded-sm text-amber-600 focus:ring-amber-500"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                  Fotos dos convidados só aparecem na galeria após sua aprovação.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 

@@ -11,6 +11,7 @@ export interface PlanFeatures {
   staffLinks: boolean;
   reports: boolean;
   aiModeration: boolean;
+  manualPhotoReview: boolean;
   hideAds: boolean;
   whiteLabel: boolean;
 }
@@ -134,7 +135,7 @@ export interface Photo {
   storage_provider?: string;
   uploaded_at: string;
   review_status?: 'approved' | 'pending';
-  /** Why automatic moderation sent it to review (owner's pending list only) */
+  /** Reason the photo is awaiting manual review (owner's pending list only) */
   review_reason?: string | null;
 }
 

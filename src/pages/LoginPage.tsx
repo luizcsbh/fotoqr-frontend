@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Mail,
   QrCode,
-  Sparkles,
   UserRound,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
@@ -174,10 +173,6 @@ export const LoginPage: React.FC = () => {
                         <span className="inline-flex items-center gap-1.5">
                           <Building2 className="w-4 h-4 text-indigo-600 shrink-0" />
                           Empresa de Eventos
-                        </span>
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
-                          <Sparkles className="w-2.5 h-2.5" />
-                          Com IA
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 mt-1 leading-snug">

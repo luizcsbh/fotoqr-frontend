@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { QrCode, Camera, LogOut, Menu, X, PlusCircle, LayoutDashboard, ShieldCheck, User as UserIcon, Sparkles } from 'lucide-react';
+import { QrCode, Camera, LogOut, Menu, X, PlusCircle, LayoutDashboard, ShieldCheck, User as UserIcon, Sparkles, Users } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Button } from '../UI/Button';
 import { isSuperAdmin } from '../../utils/roles';
@@ -25,6 +25,10 @@ export const Header: React.FC = () => {
 
   const isActive = (path: string) => location.pathname === path;
   const showAdmin = isSuperAdmin(user);
+  const showCompanyTeam =
+    user?.accountType === 'company' &&
+    user.plan !== undefined &&
+    (user.plan.maxMembers === null || user.plan.maxMembers > 1);
   const isAdminActive = location.pathname.startsWith('/admin');
 
   return (
@@ -105,6 +109,20 @@ export const Header: React.FC = () => {
                   <UserIcon className="w-4 h-4" />
                   <span>Meu perfil</span>
                 </Link>
+
+                {showCompanyTeam && (
+                  <Link
+                    to="/dashboard/equipe"
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                      isActive('/dashboard/equipe')
+                        ? 'bg-indigo-50 text-indigo-700'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Users className="w-4 h-4" />
+                    <span>Equipe</span>
+                  </Link>
+                )}
 
                 <Link
                   to="/planos"
@@ -278,6 +296,21 @@ export const Header: React.FC = () => {
                 Meu perfil
               </Link>
 
+              {showCompanyTeam && (
+                <Link
+                  to="/dashboard/equipe"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
+                    isActive('/dashboard/equipe')
+                      ? 'bg-indigo-50 text-indigo-700'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <Users className="w-5 h-5" />
+                  Equipe da empresa
+                </Link>
+              )}
+
               <Link
                 to="/planos"
                 onClick={() => setMobileMenuOpen(false)}
@@ -288,7 +321,7 @@ export const Header: React.FC = () => {
                 }`}
               >
                 <Sparkles className="w-5 h-5" />
-                Planos & Cota
+                Planos
               </Link>
 
               <button

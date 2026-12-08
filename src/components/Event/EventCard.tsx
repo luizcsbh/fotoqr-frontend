@@ -21,12 +21,16 @@ interface EventCardProps {
   event: Event;
   onToggleActive?: (id: string, currentStatus: boolean) => void;
   isToggling?: boolean;
+  canUseManualPhotoReview?: boolean;
+  canUseMessageWall?: boolean;
 }
 
 export const EventCard: React.FC<EventCardProps> = ({
   event,
   onToggleActive,
   isToggling = false,
+  canUseManualPhotoReview = false,
+  canUseMessageWall = false,
 }) => {
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -365,6 +369,8 @@ export const EventCard: React.FC<EventCardProps> = ({
         event={event}
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
+        canUseManualPhotoReview={canUseManualPhotoReview}
+        canUseMessageWall={canUseMessageWall}
       />
     </>
   );
