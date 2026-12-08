@@ -89,7 +89,7 @@ const defaultPlanCatalog: PlanDefinition[] = [
     description: 'Mais espaço em nuvem, sem anúncios e com playlist para o DJ.',
     segment: 'personal',
     priceCents: 3990,
-    billingInterval: 'one_time',
+    billingInterval: 'monthly',
     storageLimitBytes: 10 * GB,
     aiCreditsMonthly: 0,
     maxActiveEvents: 3,

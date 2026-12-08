@@ -108,6 +108,64 @@ export const PublicInvitationPage: React.FC = () => {
     }
   };
 
+  const handleAddToCalendar = () => {
+    if (!data?.event.startAt) {
+      toast.error('A data do evento não está disponível para adicionar à agenda.');
+      return;
+    }
+
+    const startDate = new Date(data.event.startAt);
+    if (Number.isNaN(startDate.getTime())) {
+      toast.error('A data do evento é inválida.');
+      return;
+    }
+
+    const suppliedEndDate = data.event.endAt ? new Date(data.event.endAt) : null;
+    const endDate =
+      suppliedEndDate && !Number.isNaN(suppliedEndDate.getTime()) && suppliedEndDate > startDate
+        ? suppliedEndDate
+        : new Date(startDate.getTime() + 2 * 60 * 60 * 1000);
+    const formatDate = (date: Date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+    const escapeText = (value: string) =>
+      value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+    const calendarLines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//FotoQREventos//Convite Digital//PT-BR',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      `UID:${data.invitation.id}-${data.event.uuid}@fotoqreventos`,
+      `DTSTAMP:${formatDate(new Date())}`,
+      `DTSTART:${formatDate(startDate)}`,
+      `DTEND:${formatDate(endDate)}`,
+      `SUMMARY:${escapeText(data.event.title)}`,
+      `DESCRIPTION:${escapeText(`Convite individual de ${data.guest.name}. Apresente o QR Code na entrada.\n${window.location.href}`)}`,
+      ...(data.event.location ? [`LOCATION:${escapeText(data.event.location)}`] : []),
+      `URL:${window.location.href}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ];
+    const calendarFile = new Blob([calendarLines.join('\r\n')], {
+      type: 'text/calendar;charset=utf-8',
+    });
+    const downloadUrl = URL.createObjectURL(calendarFile);
+    const link = document.createElement('a');
+    const fileName = data.event.title
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'evento';
+    link.href = downloadUrl;
+    link.download = `${fileName}.ics`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
+    toast.success('Arquivo da agenda baixado. Abra-o para salvar o evento.');
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
@@ -303,9 +361,11 @@ export const PublicInvitationPage: React.FC = () => {
           {/* Action Buttons */}
           <div className="space-y-3 pt-3">
             <Button
+              type="button"
               variant="primary"
               size="lg"
               onClick={handleDownloadQrCode}
+              disabled={isCancelled || isUsed}
               className="w-full flex items-center justify-center gap-2 shadow-md text-white rounded-xl hover:brightness-110"
               style={{ backgroundColor: look.buttonColor }}
               leftIcon={<Download className="w-5 h-5" />}
@@ -313,33 +373,48 @@ export const PublicInvitationPage: React.FC = () => {
               Baixar Imagem do QR Code
             </Button>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Button
+                type="button"
                 variant="outline"
                 size="md"
                 onClick={handleShare}
-                className="flex items-center justify-center gap-1.5 rounded-xl border-slate-200"
+                className="w-full min-w-0 whitespace-normal flex items-center justify-center gap-2 rounded-xl border-slate-200"
                 leftIcon={<Share2 className="w-4 h-4" style={{ color: look.buttonColor }} />}
               >
                 Compartilhar
               </Button>
 
               <Button
+                type="button"
                 variant="secondary"
                 size="md"
                 disabled={downloading}
                 onClick={handleDownloadPdf}
-                className="flex items-center justify-center gap-1.5 rounded-xl"
+                className="w-full min-w-0 whitespace-normal flex items-center justify-center gap-2 rounded-xl"
                 leftIcon={<FileDown className="w-4 h-4 text-slate-700" />}
               >
                 Baixar PDF
               </Button>
 
               <Button
+                type="button"
+                variant="outline"
+                size="md"
+                disabled={!event.startAt}
+                onClick={handleAddToCalendar}
+                className="w-full min-w-0 whitespace-normal flex items-center justify-center gap-2 rounded-xl border-slate-200"
+                leftIcon={<Calendar className="w-4 h-4" style={{ color: look.buttonColor }} />}
+              >
+                Adicionar à agenda
+              </Button>
+
+              <Button
+                type="button"
                 variant="outline"
                 size="md"
                 onClick={() => window.open(`/placa/${token}`, '_blank')}
-                className="flex items-center justify-center gap-1.5 rounded-xl border-slate-200"
+                className="w-full min-w-0 whitespace-normal flex items-center justify-center gap-2 rounded-xl border-slate-200"
                 leftIcon={<LayoutTemplate className="w-4 h-4" style={{ color: look.buttonColor }} />}
               >
                 Placa de Mesa

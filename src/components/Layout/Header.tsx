@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { QrCode, Camera, LogOut, Menu, X, PlusCircle, LayoutDashboard, ShieldCheck, User as UserIcon, Sparkles, Users } from 'lucide-react';
+import { QrCode, Camera, LogOut, Menu, X, PlusCircle, LayoutDashboard, ShieldCheck, User as UserIcon, Sparkles, Users, Bell } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Button } from '../UI/Button';
 import { isSuperAdmin } from '../../utils/roles';
+import { notificationService, NotificationItem } from '../../services/notification.service';
 
 export const Header: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [avatarLoadError, setAvatarLoadError] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
   const avatarUrl = user?.avatar_url && !avatarLoadError ? user.avatar_url : '';
@@ -16,6 +20,21 @@ export const Header: React.FC = () => {
   useEffect(() => {
     setAvatarLoadError(false);
   }, [user?.avatar_url]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const loadNotifications = () => {
+      notificationService.list()
+        .then((result) => {
+          setNotifications(result.items);
+          setUnreadCount(result.unreadCount);
+        })
+        .catch(() => undefined);
+    };
+    loadNotifications();
+    const timer = window.setInterval(loadNotifications, 5 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [isAuthenticated]);
 
   const handleLogout = async () => {
     await logout();
@@ -135,6 +154,83 @@ export const Header: React.FC = () => {
                   <Sparkles className="w-4 h-4" />
                   <span>Planos</span>
                 </Link>
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setNotificationsOpen((open) => !open)}
+                    className="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    aria-label="Notificações"
+                  >
+                    <Bell className="h-5 w-5" />
+                    {unreadCount > 0 && (
+                      <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-black text-white">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {notificationsOpen && (
+                    <div className="absolute right-0 top-12 w-[22rem] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                        <p className="text-sm font-bold text-slate-900">Notificações</p>
+                        {unreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              notificationService.markAllRead()
+                                .then(() => {
+                                  setUnreadCount(0);
+                                  setNotifications((items) => items.map((item) => ({ ...item, readAt: item.readAt || new Date().toISOString() })));
+                                })
+                                .catch(() => undefined);
+                            }}
+                            className="text-xs font-bold text-brand-700 hover:text-brand-800"
+                          >
+                            Marcar todas como lidas
+                          </button>
+                        )}
+                      </div>
+                      <div className="max-h-96 overflow-y-auto">
+                        {notifications.length === 0 ? (
+                          <p className="px-4 py-8 text-center text-sm text-slate-500">Nenhuma notificação.</p>
+                        ) : notifications.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              if (!item.readAt) {
+                                notificationService.markRead(item.id)
+                                  .then(() => {
+                                    setUnreadCount((count) => Math.max(0, count - 1));
+                                    setNotifications((items) => items.map((current) => current.id === item.id
+                                      ? { ...current, readAt: new Date().toISOString() }
+                                      : current));
+                                  })
+                                  .catch(() => undefined);
+                              }
+                              if (item.eventId) navigate(`/dashboard/event/${item.eventId}`);
+                              setNotificationsOpen(false);
+                            }}
+                            className={`block w-full border-b border-slate-100 px-4 py-3 text-left hover:bg-slate-50 ${
+                              item.readAt ? 'opacity-70' : ''
+                            }`}
+                          >
+                            <span className={`mb-1 block text-[10px] font-black uppercase tracking-wider ${
+                              item.level === 'critical' ? 'text-red-600'
+                                : item.level === 'warning' ? 'text-amber-600'
+                                  : 'text-brand-700'
+                            }`}>
+                              {item.level === 'critical' ? 'Crítico' : item.level === 'warning' ? 'Atenção' : 'Aviso'}
+                            </span>
+                            <span className="block text-sm font-bold text-slate-900">{item.title}</span>
+                            <span className="mt-1 block text-xs leading-5 text-slate-600">{item.message}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 <div className="h-6 w-px bg-slate-200 mx-2" />
 
