@@ -178,8 +178,10 @@ export const Header: React.FC = () => {
                   </button>
 
                   {notificationsOpen && (
-                    <div className="absolute right-0 top-12 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-                      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                    // whitespace-normal: o <nav> usa whitespace-nowrap para os links, e sem isto o painel
+                    // herda o nowrap e as mensagens viram uma linha só, com rolagem lateral
+                    <div className="absolute right-0 top-12 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden whitespace-normal rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-100 px-4 py-3">
                         <p className="text-sm font-bold text-slate-900">Notificações</p>
                         <div className="flex items-center gap-3">
                           <Link
