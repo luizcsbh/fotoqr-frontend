@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Bell, Check, CheckCheck, CircleAlert, Info, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Bell, Check, CheckCheck, CircleAlert, Info, RefreshCw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '../components/UI/Button';
+import { Modal } from '../components/UI/Modal';
 import { useAuth } from '../hooks/useAuth';
 import {
   notificationQueryKey,
@@ -35,6 +36,7 @@ export const NotificationsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const queryKey = notificationQueryKey(user?.id);
   const [filter, setFilter] = useState<NotificationFilter>('all');
+  const [notificationToDelete, setNotificationToDelete] = useState<NotificationItem | null>(null);
   const selectedNotificationId =
     (location.state as { notificationId?: number } | null)?.notificationId ?? null;
 
@@ -65,6 +67,17 @@ export const NotificationsPage: React.FC = () => {
     },
     onError: (error: unknown) =>
       toast.error(getErrorMessage(error, 'Não foi possível marcar as notificações como lidas.')),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => notificationService.delete(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey });
+      setNotificationToDelete(null);
+      toast.success('Notificação excluída.');
+    },
+    onError: (error: unknown) =>
+      toast.error(getErrorMessage(error, 'Não foi possível excluir a notificação.')),
   });
 
   const notifications = data?.items ?? [];
@@ -219,6 +232,15 @@ export const NotificationsPage: React.FC = () => {
                       <h2 className="mt-2 font-bold text-slate-900">{item.title}</h2>
                       <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">{item.message}</p>
                       <div className="mt-4 flex flex-wrap items-center gap-4">
+                        <button
+                          type="button"
+                          onClick={() => setNotificationToDelete(item)}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-red-800"
+                          aria-label={`Excluir notificação: ${item.title}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Excluir
+                        </button>
                         {!item.readAt && (
                           <button
                             type="button"
@@ -250,6 +272,46 @@ export const NotificationsPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      <Modal
+        isOpen={notificationToDelete !== null}
+        onClose={() => {
+          if (!deleteMutation.isPending) setNotificationToDelete(null);
+        }}
+        title="Excluir notificação?"
+        description="Esta ação não pode ser desfeita."
+        maxWidth="sm"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={deleteMutation.isPending}
+              onClick={() => setNotificationToDelete(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              isLoading={deleteMutation.isPending}
+              disabled={!notificationToDelete}
+              onClick={() => {
+                if (notificationToDelete) deleteMutation.mutate(notificationToDelete.id);
+              }}
+            >
+              Excluir
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-slate-600">
+          Confirma a exclusão de{' '}
+          <strong className="text-slate-900">{notificationToDelete?.title}</strong>?
+        </p>
+      </Modal>
     </div>
   );
 };
