@@ -168,7 +168,7 @@ export const PublicInvitationPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="text-slate-600 text-sm font-medium">Carregando seu convite digital...</div>
       </div>
     );
@@ -176,7 +176,7 @@ export const PublicInvitationPage: React.FC = () => {
 
   if (!data) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <Card className="max-w-md p-8 text-center bg-white space-y-4 shadow-xl">
           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
           <h2 className="text-xl font-bold text-slate-800">Convite Não Encontrado</h2>
@@ -224,8 +224,8 @@ export const PublicInvitationPage: React.FC = () => {
         background: backgroundLayer
           ? look.isTemplateBackground
             ? backgroundLayer
-            : `linear-gradient(rgba(241, 245, 249, 0.92), rgba(241, 245, 249, 0.96)), ${backgroundLayer}`
-          : '#eef2f6',
+            : `linear-gradient(rgba(251, 250, 247, 0.92), rgba(251, 250, 247, 0.96)), ${backgroundLayer}`
+          : '#fbfaf7',
         backgroundAttachment: backgroundLayer ? 'fixed' : undefined,
       }}
     >

@@ -247,7 +247,7 @@ export const EventGalleryPage: React.FC = () => {
 
   if (isError || !data) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-canvas">
         <ColdStartBanner />
         <div className="min-h-[calc(100vh-3rem)] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-slate-200 text-center shadow-lg">

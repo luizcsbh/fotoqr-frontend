@@ -81,7 +81,7 @@ export const TableCardPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <p className="text-slate-500 text-sm animate-pulse">Carregando placa de mesa...</p>
       </div>
     );
@@ -89,7 +89,7 @@ export const TableCardPage: React.FC = () => {
 
   if (!data) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
         <div className="bg-white rounded-2xl shadow-xl p-8 max-w-sm text-center space-y-4">
           <AlertCircle className="w-12 h-12 text-rose-400 mx-auto" />
           <h2 className="text-lg font-bold text-slate-800">Convite não encontrado</h2>

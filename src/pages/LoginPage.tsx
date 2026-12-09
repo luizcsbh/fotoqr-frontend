@@ -78,7 +78,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] bg-gradient-to-b from-brand-50/60 via-slate-50 to-slate-50 flex items-center justify-center p-4 sm:p-6">
+    <div className="min-h-[calc(100vh-8rem)] bg-canvas flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md">
         <Link
           to="/"

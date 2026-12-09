@@ -94,7 +94,7 @@ export const NotificationsPage: React.FC = () => {
   }, [selectedNotificationId, filteredNotifications]);
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] bg-slate-50 px-4 py-8 sm:px-6">
+    <div className="min-h-[calc(100vh-8rem)] bg-canvas px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-4xl">
         <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

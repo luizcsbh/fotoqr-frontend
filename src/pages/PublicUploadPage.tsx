@@ -84,7 +84,7 @@ export const PublicUploadPage: React.FC = () => {
   // Error State: Not Found
   if (errorMessage || !event) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-slate-200 text-center shadow-lg">
           <div className="w-16 h-16 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-8 h-8" />
@@ -106,7 +106,7 @@ export const PublicUploadPage: React.FC = () => {
   const isInactive = !event.is_active;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-brand-50/40 via-slate-50 to-slate-100 flex flex-col justify-between">
+    <div className="min-h-screen bg-canvas flex flex-col justify-between">
       {/* Cold Start Banner at top */}
       <ColdStartBanner />
 

@@ -37,7 +37,7 @@ import { NotificationsPage } from './pages/NotificationsPage';
 // Standard App Layout with Header and Footer
 const MainLayout: React.FC = () => {
   return (
-    <div className="flex flex-col min-h-screen bg-[#fbfaf7] text-slate-900">
+    <div className="flex flex-col min-h-screen bg-canvas text-slate-900">
       <ColdStartBanner />
       <Header />
       <main className="flex-1">

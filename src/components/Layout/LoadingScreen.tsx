@@ -11,7 +11,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   subMessage = 'Preparando seu ambiente...',
 }) => {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-50/90 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas/90 backdrop-blur-md">
       <div className="relative flex flex-col items-center">
         {/* Animated Rings */}
         <div className="relative flex items-center justify-center">

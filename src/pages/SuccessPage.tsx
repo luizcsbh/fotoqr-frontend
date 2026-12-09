@@ -28,7 +28,7 @@ export const SuccessPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-brand-50/60 via-slate-50 to-slate-100 flex flex-col justify-between p-4 sm:p-6">
+    <div className="min-h-screen bg-canvas flex flex-col justify-between p-4 sm:p-6">
       {/* Top Branding */}
       <header className="max-w-md mx-auto w-full pt-4 flex items-center justify-center">
         <div className="flex items-center gap-2">

@@ -31,18 +31,17 @@
   html {
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
-    background: #fbfaf7;
+    @apply bg-canvas;
   }
 
   body {
-    @apply text-slate-900 font-sans;
-    background: #fbfaf7;
+    @apply bg-canvas text-slate-900 font-sans;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   #root {
     min-height: 100vh;
-    background: #fbfaf7;
+    @apply bg-canvas;
   }
 }
 

@@ -7,6 +7,8 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Fundo creme da página inicial, usado em todas as telas claras do sistema
+        canvas: '#fbfaf7',
         brand: {
           50: '#ecfdf5',
           100: '#d1fae5',

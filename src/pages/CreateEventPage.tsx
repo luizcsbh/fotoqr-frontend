@@ -207,7 +207,7 @@ export const CreateEventPage: React.FC = () => {
   const previewSampleUrl = window.location.origin + '/evento/preview-novo-evento';
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-24">
+    <div className="min-h-screen bg-canvas pb-24">
       {/* Top Breadcrumb & Header */}
       <div className="bg-white border-b border-slate-200/80 sticky top-0 z-20 backdrop-blur-md bg-white/95">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">

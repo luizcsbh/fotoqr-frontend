@@ -125,7 +125,7 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="overflow-hidden bg-white text-slate-900">
-      <section className="relative isolate bg-[#fbfaf7]">
+      <section className="relative isolate bg-canvas">
         <div className="pointer-events-none absolute -right-36 -top-32 -z-10 h-[34rem] w-[34rem] rounded-full bg-brand-100/70 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-48 left-0 -z-10 h-96 w-96 rounded-full bg-rose-100/50 blur-3xl" />
 
@@ -281,7 +281,7 @@ export const LandingPage: React.FC = () => {
 
           <div className="mt-12 grid gap-4 md:grid-cols-3">
             {steps.map(({ number, icon: Icon, title, description }) => (
-              <article key={number} className="rounded-3xl border border-slate-200 bg-[#fbfaf7] p-7 transition-transform hover:-translate-y-1 sm:p-8">
+              <article key={number} className="rounded-3xl border border-slate-200 bg-canvas p-7 transition-transform hover:-translate-y-1 sm:p-8">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-black tracking-widest text-brand-700">{number}</span>
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand-700 shadow-sm">
@@ -296,7 +296,7 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="bg-[#fbfaf7] py-20 text-slate-900 sm:py-28">
+      <section className="bg-canvas py-20 text-slate-900 sm:py-28">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8">
           <div className="max-w-xl">
             <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-700">Um lugar para cada lembrança</p>
@@ -368,7 +368,7 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      <section id="recursos" className="scroll-mt-24 bg-[#fbfaf7] py-20 sm:py-28">
+      <section id="recursos" className="scroll-mt-24 bg-canvas py-20 sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-700">Mais do que um álbum</p>
@@ -443,7 +443,7 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      <section id="duvidas" className="scroll-mt-24 bg-[#fbfaf7] py-20 sm:py-24">
+      <section id="duvidas" className="scroll-mt-24 bg-canvas py-20 sm:py-24">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[0.7fr_1.3fr] lg:px-8">
           <div>
             <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-700">Pode perguntar</p>

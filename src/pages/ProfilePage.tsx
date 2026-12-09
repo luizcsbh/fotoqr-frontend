@@ -135,7 +135,7 @@ export const ProfilePage: React.FC = () => {
   const hasUnavailableAvatar = Boolean(user?.avatar_url && avatarLoadError && !avatarPreview);
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] bg-slate-50 px-4 py-8 sm:px-6">
+    <div className="min-h-[calc(100vh-8rem)] bg-canvas px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-3xl">
         <header className="mb-6">
           <h1 className="text-2xl font-black tracking-tight text-slate-900">Meu perfil</h1>
