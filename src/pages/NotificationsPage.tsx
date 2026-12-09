@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Bell, Check, CheckCheck, CircleAlert, Info, RefreshCw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -37,6 +37,10 @@ export const NotificationsPage: React.FC = () => {
   const queryKey = notificationQueryKey(user?.id);
   const [filter, setFilter] = useState<NotificationFilter>('all');
   const [notificationToDelete, setNotificationToDelete] = useState<NotificationItem | null>(null);
+  // Notificações marcadas para exclusão em lote
+  const [checkedIds, setCheckedIds] = useState<Set<number>>(() => new Set());
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement>(null);
   const selectedNotificationId =
     (location.state as { notificationId?: number } | null)?.notificationId ?? null;
 
@@ -87,6 +91,43 @@ export const NotificationsPage: React.FC = () => {
     [filter, notifications],
   );
 
+  // Só contam as marcadas que estão visíveis no filtro atual
+  const checkedVisible = filteredNotifications.filter((item) => checkedIds.has(item.id));
+  const allChecked = filteredNotifications.length > 0 && checkedVisible.length === filteredNotifications.length;
+  const someChecked = checkedVisible.length > 0 && !allChecked;
+  // "Todas" marcadas sem filtro: apaga tudo no servidor, inclusive o que passa do limite da lista
+  const deletesEverything = filter === 'all' && allChecked;
+
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = someChecked;
+  }, [someChecked]);
+
+  const toggleChecked = (id: number) =>
+    setCheckedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const toggleAll = () =>
+    setCheckedIds(allChecked ? new Set() : new Set(filteredNotifications.map((item) => item.id)));
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: () =>
+      deletesEverything
+        ? notificationService.deleteAll()
+        : notificationService.deleteMany(checkedVisible.map((item) => item.id)),
+    onSuccess: (deleted) => {
+      void queryClient.invalidateQueries({ queryKey });
+      setCheckedIds(new Set());
+      setBulkDeleteOpen(false);
+      toast.success(deleted === 1 ? '1 notificação excluída.' : `${deleted} notificações excluídas.`);
+    },
+    onError: (error: unknown) =>
+      toast.error(getErrorMessage(error, 'Não foi possível excluir as notificações.')),
+  });
+
   useEffect(() => {
     if (selectedNotificationId === null) return;
     document.getElementById(`notification-${selectedNotificationId}`)
@@ -135,7 +176,10 @@ export const NotificationsPage: React.FC = () => {
                 key={value}
                 type="button"
                 aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
+                onClick={() => {
+                  setFilter(value);
+                  setCheckedIds(new Set());
+                }}
                 className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                   filter === value
                     ? 'bg-brand-600 text-white'
@@ -197,6 +241,33 @@ export const NotificationsPage: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+              <label className="inline-flex cursor-pointer items-center gap-3 text-sm font-semibold text-slate-700">
+                <input
+                  ref={selectAllRef}
+                  type="checkbox"
+                  checked={allChecked}
+                  onChange={toggleAll}
+                  className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-brand-600"
+                />
+                Selecionar todas
+                {checkedVisible.length > 0 && (
+                  <span className="font-normal text-slate-500">
+                    ({checkedVisible.length} {checkedVisible.length === 1 ? 'selecionada' : 'selecionadas'})
+                  </span>
+                )}
+              </label>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                leftIcon={<Trash2 className="h-4 w-4" />}
+                disabled={checkedVisible.length === 0}
+                onClick={() => setBulkDeleteOpen(true)}
+              >
+                {deletesEverything ? 'Excluir todas' : 'Excluir selecionadas'}
+              </Button>
+            </div>
             {filteredNotifications.map((item) => {
               const details = levelDetails[item.level];
               const LevelIcon = details.icon;
@@ -214,6 +285,13 @@ export const NotificationsPage: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={checkedIds.has(item.id)}
+                      onChange={() => toggleChecked(item.id)}
+                      aria-label={`Selecionar notificação: ${item.title}`}
+                      className="mt-3 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-brand-600"
+                    />
                     <div className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${details.className}`}>
                       <LevelIcon className="h-5 w-5" />
                     </div>
@@ -310,6 +388,47 @@ export const NotificationsPage: React.FC = () => {
         <p className="text-sm text-slate-600">
           Confirma a exclusão de{' '}
           <strong className="text-slate-900">{notificationToDelete?.title}</strong>?
+        </p>
+      </Modal>
+
+      <Modal
+        isOpen={bulkDeleteOpen}
+        onClose={() => {
+          if (!bulkDeleteMutation.isPending) setBulkDeleteOpen(false);
+        }}
+        title={deletesEverything ? 'Excluir todas as notificações?' : 'Excluir notificações selecionadas?'}
+        description="Esta ação não pode ser desfeita."
+        maxWidth="sm"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={bulkDeleteMutation.isPending}
+              onClick={() => setBulkDeleteOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              isLoading={bulkDeleteMutation.isPending}
+              disabled={checkedVisible.length === 0}
+              onClick={() => bulkDeleteMutation.mutate()}
+            >
+              {deletesEverything ? 'Excluir todas' : `Excluir ${checkedVisible.length}`}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-slate-600">
+          {deletesEverything
+            ? 'Todas as suas notificações serão excluídas.'
+            : checkedVisible.length === 1
+              ? 'A notificação selecionada será excluída.'
+              : `As ${checkedVisible.length} notificações selecionadas serão excluídas.`}
         </p>
       </Modal>
     </div>
