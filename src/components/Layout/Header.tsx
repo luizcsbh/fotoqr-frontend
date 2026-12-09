@@ -1,40 +1,47 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { QrCode, Camera, LogOut, Menu, X, PlusCircle, LayoutDashboard, ShieldCheck, User as UserIcon, Sparkles, Users, Bell } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import { Button } from '../UI/Button';
 import { isSuperAdmin } from '../../utils/roles';
-import { notificationService, NotificationItem } from '../../services/notification.service';
+import { notificationQueryKey, notificationService } from '../../services/notification.service';
 
 export const Header: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [avatarLoadError, setAvatarLoadError] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const avatarUrl = user?.avatar_url && !avatarLoadError ? user.avatar_url : '';
+  const queryKey = notificationQueryKey(user?.id);
+
+  const { data: notificationData } = useQuery({
+    queryKey,
+    queryFn: () => notificationService.list(),
+    enabled: isAuthenticated && Boolean(user?.id),
+    refetchInterval: 5 * 60 * 1000,
+  });
+  const notifications = notificationData?.items ?? [];
+  const unreadCount = notificationData?.unreadCount ?? 0;
+
+  const markNotificationRead = useMutation({
+    mutationFn: (id: number) => notificationService.markRead(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onError: () => toast.error('Não foi possível marcar a notificação como lida.'),
+  });
+  const markAllNotificationsRead = useMutation({
+    mutationFn: () => notificationService.markAllRead(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onError: () => toast.error('Não foi possível marcar as notificações como lidas.'),
+  });
 
   useEffect(() => {
     setAvatarLoadError(false);
   }, [user?.avatar_url]);
-
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const loadNotifications = () => {
-      notificationService.list()
-        .then((result) => {
-          setNotifications(result.items);
-          setUnreadCount(result.unreadCount);
-        })
-        .catch(() => undefined);
-    };
-    loadNotifications();
-    const timer = window.setInterval(loadNotifications, 5 * 60 * 1000);
-    return () => window.clearInterval(timer);
-  }, [isAuthenticated]);
 
   const handleLogout = async () => {
     await logout();
@@ -174,22 +181,25 @@ export const Header: React.FC = () => {
                     <div className="absolute right-0 top-12 w-[22rem] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
                       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                         <p className="text-sm font-bold text-slate-900">Notificações</p>
-                        {unreadCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              notificationService.markAllRead()
-                                .then(() => {
-                                  setUnreadCount(0);
-                                  setNotifications((items) => items.map((item) => ({ ...item, readAt: item.readAt || new Date().toISOString() })));
-                                })
-                                .catch(() => undefined);
-                            }}
+                        <div className="flex items-center gap-3">
+                          <Link
+                            to="/notificacoes"
+                            onClick={() => setNotificationsOpen(false)}
                             className="text-xs font-bold text-brand-700 hover:text-brand-800"
                           >
-                            Marcar todas como lidas
-                          </button>
-                        )}
+                            Ver todas
+                          </Link>
+                          {unreadCount > 0 && (
+                            <button
+                              type="button"
+                              disabled={markAllNotificationsRead.isPending}
+                              onClick={() => markAllNotificationsRead.mutate()}
+                              className="text-xs font-bold text-slate-600 hover:text-slate-900 disabled:opacity-50"
+                            >
+                              Marcar todas como lidas
+                            </button>
+                          )}
+                        </div>
                       </div>
                       <div className="max-h-96 overflow-y-auto">
                         {notifications.length === 0 ? (
@@ -199,16 +209,7 @@ export const Header: React.FC = () => {
                             key={item.id}
                             type="button"
                             onClick={() => {
-                              if (!item.readAt) {
-                                notificationService.markRead(item.id)
-                                  .then(() => {
-                                    setUnreadCount((count) => Math.max(0, count - 1));
-                                    setNotifications((items) => items.map((current) => current.id === item.id
-                                      ? { ...current, readAt: new Date().toISOString() }
-                                      : current));
-                                  })
-                                  .catch(() => undefined);
-                              }
+                              if (!item.readAt) markNotificationRead.mutate(item.id);
                               if (item.eventId) navigate(`/dashboard/event/${item.eventId}`);
                               setNotificationsOpen(false);
                             }}
@@ -418,6 +419,26 @@ export const Header: React.FC = () => {
               >
                 <Sparkles className="w-5 h-5" />
                 Planos
+              </Link>
+
+              <Link
+                to="/notificacoes"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
+                  isActive('/notificacoes')
+                    ? 'bg-brand-50 text-brand-700'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <Bell className="w-5 h-5" />
+                  Notificações
+                </span>
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
               </Link>
 
               <button

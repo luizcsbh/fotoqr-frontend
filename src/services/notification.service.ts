@@ -12,6 +12,8 @@ export interface NotificationItem {
   metadata?: Record<string, unknown> | null;
 }
 
+export const notificationQueryKey = (userId?: string) => ['notifications', userId] as const;
+
 export const notificationService = {
   async list(): Promise<{ items: NotificationItem[]; unreadCount: number }> {
     const response = await api.get('/api/notifications');

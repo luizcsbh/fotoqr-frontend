@@ -32,6 +32,7 @@ import { PlansPage } from './pages/PlansPage';
 import { CompanyTeamPage } from './pages/CompanyTeamPage';
 import { AdminAuditPage } from './pages/AdminAuditPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 
 // Standard App Layout with Header and Footer
 const MainLayout: React.FC = () => {
@@ -98,6 +99,14 @@ export const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/notificacoes"
+          element={
+            <ProtectedRoute>
+              <NotificationsPage />
             </ProtectedRoute>
           }
         />
