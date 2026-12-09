@@ -178,7 +178,7 @@ export const Header: React.FC = () => {
                   </button>
 
                   {notificationsOpen && (
-                    <div className="absolute right-0 top-12 w-[22rem] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                    <div className="absolute right-0 top-12 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
                       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                         <p className="text-sm font-bold text-slate-900">Notificações</p>
                         <div className="flex items-center gap-3">
@@ -201,7 +201,7 @@ export const Header: React.FC = () => {
                           )}
                         </div>
                       </div>
-                      <div className="max-h-96 overflow-y-auto">
+                      <div className="max-h-96 overflow-x-hidden overflow-y-auto">
                         {notifications.length === 0 ? (
                           <p className="px-4 py-8 text-center text-sm text-slate-500">Nenhuma notificação.</p>
                         ) : notifications.map((item) => (
@@ -213,7 +213,7 @@ export const Header: React.FC = () => {
                               navigate('/notificacoes', { state: { notificationId: item.id } });
                               setNotificationsOpen(false);
                             }}
-                            className={`block w-full border-b border-slate-100 px-4 py-3 text-left hover:bg-slate-50 ${
+                            className={`block w-full min-w-0 border-b border-slate-100 px-4 py-3 text-left hover:bg-slate-50 ${
                               item.readAt ? 'opacity-70' : ''
                             }`}
                           >
@@ -224,8 +224,8 @@ export const Header: React.FC = () => {
                             }`}>
                               {item.level === 'critical' ? 'Crítico' : item.level === 'warning' ? 'Atenção' : 'Aviso'}
                             </span>
-                            <span className="block text-sm font-bold text-slate-900">{item.title}</span>
-                            <span className="mt-1 block text-xs leading-5 text-slate-600">{item.message}</span>
+                            <span className="block break-words text-sm font-bold text-slate-900 [overflow-wrap:anywhere]">{item.title}</span>
+                            <span className="mt-1 block break-words text-xs leading-5 text-slate-600 [overflow-wrap:anywhere]">{item.message}</span>
                           </button>
                         ))}
                       </div>
