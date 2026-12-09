@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Bell, Check, CheckCheck, CircleAlert, Info, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Button } from '../components/UI/Button';
 import { useAuth } from '../hooks/useAuth';
 import {
@@ -31,10 +31,12 @@ function formatCreatedAt(value: string): string {
 
 export const NotificationsPage: React.FC = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const queryKey = notificationQueryKey(user?.id);
   const [filter, setFilter] = useState<NotificationFilter>('all');
+  const selectedNotificationId =
+    (location.state as { notificationId?: number } | null)?.notificationId ?? null;
 
   const {
     data,
@@ -72,10 +74,11 @@ export const NotificationsPage: React.FC = () => {
     [filter, notifications],
   );
 
-  const openNotification = (item: NotificationItem) => {
-    if (!item.readAt) markReadMutation.mutate(item.id);
-    if (item.eventId) navigate(`/dashboard/event/${item.eventId}`);
-  };
+  useEffect(() => {
+    if (selectedNotificationId === null) return;
+    document.getElementById(`notification-${selectedNotificationId}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [selectedNotificationId, filteredNotifications]);
 
   return (
     <div className="min-h-[calc(100vh-8rem)] bg-slate-50 px-4 py-8 sm:px-6">
@@ -188,8 +191,13 @@ export const NotificationsPage: React.FC = () => {
               return (
                 <article
                   key={item.id}
+                  id={`notification-${item.id}`}
                   className={`rounded-2xl border bg-white p-4 shadow-xs transition-colors sm:p-5 ${
-                    item.readAt ? 'border-slate-200' : 'border-brand-200'
+                    selectedNotificationId === item.id
+                      ? 'border-brand-400 ring-2 ring-brand-200'
+                      : item.readAt
+                        ? 'border-slate-200'
+                        : 'border-brand-200'
                   }`}
                 >
                   <div className="flex items-start gap-3">

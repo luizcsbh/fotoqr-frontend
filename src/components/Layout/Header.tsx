@@ -210,7 +210,7 @@ export const Header: React.FC = () => {
                             type="button"
                             onClick={() => {
                               if (!item.readAt) markNotificationRead.mutate(item.id);
-                              if (item.eventId) navigate(`/dashboard/event/${item.eventId}`);
+                              navigate('/notificacoes', { state: { notificationId: item.id } });
                               setNotificationsOpen(false);
                             }}
                             className={`block w-full border-b border-slate-100 px-4 py-3 text-left hover:bg-slate-50 ${
