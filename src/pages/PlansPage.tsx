@@ -20,15 +20,6 @@ import { Button } from '../components/UI/Button';
 import { Modal } from '../components/UI/Modal';
 import { PlanDefinition } from '../types';
 
-function formatPrice(cents: number, interval: string): string {
-  if (cents <= 0 && interval === 'free') return 'Grátis';
-  if (cents <= 0) return 'Sob consulta';
-  const brl = (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  if (interval === 'one_time') return `${brl} / evento`;
-  if (interval === 'yearly') return `${brl} / ano`;
-  return `${brl} / mês`;
-}
-
 const MB = 1024 * 1024;
 const GB = 1024 * MB;
 const TB = 1024 * GB;
@@ -44,7 +35,6 @@ const personalFeatures: PlanDefinition['features'] = {
   aiModeration: false,
   manualPhotoReview: false,
   hideAds: false,
-  whiteLabel: false,
 };
 
 const companyFeatures: PlanDefinition['features'] = {
@@ -58,13 +48,9 @@ const companyFeatures: PlanDefinition['features'] = {
   aiModeration: false,
   manualPhotoReview: true,
   hideAds: true,
-  whiteLabel: false,
 };
 
-const agencyFeatures: PlanDefinition['features'] = {
-  ...companyFeatures,
-  whiteLabel: true,
-};
+const agencyFeatures: PlanDefinition['features'] = { ...companyFeatures };
 
 const defaultPlanCatalog: PlanDefinition[] = [
   {
@@ -263,9 +249,6 @@ export const PlansPage: React.FC = () => {
           </div>
 
           <h3 className="text-lg font-extrabold text-slate-900">{plan.name}</h3>
-          <div className="text-2xl font-black text-slate-900 mt-2">
-            {formatPrice(plan.priceCents, plan.billingInterval)}
-          </div>
           {plan.description && (
             <p className="text-xs text-slate-500 mt-2 leading-relaxed">{plan.description}</p>
           )}
@@ -302,7 +285,6 @@ export const PlansPage: React.FC = () => {
             {renderFeatureLine(plan.features.checkin, 'Portaria QR + Leitores exclusivos')}
             {renderFeatureLine(plan.features.reports, 'Relatórios XLSX / CSV')}
             {renderFeatureLine(plan.features.hideAds, 'Sem anúncios (AdSense desativado)')}
-            {renderFeatureLine(plan.features.whiteLabel, 'White-label')}
           </ul>
         </div>
 
@@ -347,7 +329,7 @@ export const PlansPage: React.FC = () => {
         </div>
         <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Planos</h1>
         <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-          Compare recursos, armazenamento e limites para escolher o plano ideal.
+          Compare armazenamento, eventos ativos, equipe e recursos para escolher o plano ideal para sua festa ou empresa.
         </p>
       </header>
 

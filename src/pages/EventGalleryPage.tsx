@@ -36,7 +36,6 @@ interface GalleryEvent {
   isActive: boolean;
   photoCount: number;
   hideAds?: boolean;
-  whiteLabel?: boolean;
 }
 
 interface GalleryResponse {

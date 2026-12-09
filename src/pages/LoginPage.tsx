@@ -33,7 +33,10 @@ export const LoginPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const isRegistering = searchParams.get('mode') === 'register';
   const [name, setName] = useState('');
-  const [accountType, setAccountType] = useState<AccountType>('personal');
+  // Links de cadastro podem chegar com ?type=company (ex.: "Sou empresa de eventos" na página inicial)
+  const [accountType, setAccountType] = useState<AccountType>(() =>
+    searchParams.get('type') === 'company' ? 'company' : 'personal'
+  );
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

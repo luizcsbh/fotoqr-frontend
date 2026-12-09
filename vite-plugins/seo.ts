@@ -25,6 +25,7 @@ interface SeoOptions {
 /** Páginas públicas que devem aparecer no Google. */
 const PUBLIC_PATHS = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },
+  { path: '/planos', changefreq: 'monthly', priority: '0.8' },
   { path: '/politica-de-cookies', changefreq: 'yearly', priority: '0.3' },
 ];
 

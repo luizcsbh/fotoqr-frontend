@@ -13,7 +13,6 @@ export interface PlanFeatures {
   aiModeration: boolean;
   manualPhotoReview: boolean;
   hideAds: boolean;
-  whiteLabel: boolean;
 }
 
 export interface PlanDefinition {
@@ -118,7 +117,6 @@ export interface Event {
   photo_count?: number;
   storage_bytes_used?: number;
   hide_ads?: boolean;
-  white_label?: boolean;
   created_at: string;
   updated_at?: string;
 }
