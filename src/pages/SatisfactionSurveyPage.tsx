@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -19,6 +19,7 @@ export const SatisfactionSurveyPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const submissionInProgress = useRef(false);
   const currentCriterion = survey?.criteria[currentPage];
   const isLastPage = survey ? currentPage === survey.criteria.length - 1 : false;
 
@@ -31,6 +32,7 @@ export const SatisfactionSurveyPage: React.FC = () => {
     setServiceComments({});
     setComment('');
     setCurrentPage(0);
+    submissionInProgress.current = false;
     satisfactionSurveyService.getPublicSurvey(token)
       .then((data) => {
         if (active) setSurvey(data);
@@ -64,6 +66,9 @@ export const SatisfactionSurveyPage: React.FC = () => {
       return;
     }
 
+    if (submissionInProgress.current) return;
+    submissionInProgress.current = true;
+
     try {
       setSubmitting(true);
       await satisfactionSurveyService.submitPublicSurvey(
@@ -77,9 +82,32 @@ export const SatisfactionSurveyPage: React.FC = () => {
       );
       setSurvey({ ...survey, submitted: true });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Não foi possível enviar sua avaliação.');
+      const isConflict =
+        typeof error === 'object' &&
+        error !== null &&
+        'status' in error &&
+        error.status === 409;
+      if (isConflict) {
+        try {
+          const latestSurvey = await satisfactionSurveyService.getPublicSurvey(token);
+          setSurvey(latestSurvey);
+          if (latestSurvey.submitted) return;
+        } catch {
+          toast.error('Não foi possível confirmar o envio. Recarregue a página para verificar o status.');
+          return;
+        }
+      }
+
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
+            ? error.message
+            : 'Não foi possível enviar sua avaliação.';
+      toast.error(errorMessage);
     } finally {
       setSubmitting(false);
+      submissionInProgress.current = false;
     }
   };
 
