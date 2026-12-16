@@ -349,33 +349,39 @@ export const PublicInvitationPage: React.FC = () => {
                     />
                   </div>
                 )}
-                {token && (
-                  <div className="max-w-xs mx-auto space-y-1">
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
-                      Código do convite · 8 caracteres
+                <div className="max-w-sm mx-auto rounded-2xl border-2 border-indigo-200 bg-indigo-50 p-4 shadow-sm">
+                  <p className="text-xs uppercase tracking-wider text-indigo-800 font-bold">
+                    Código curto para digitar na portaria
+                  </p>
+                  {invitation.entryCode ? (
+                    <>
+                      <div className="flex items-center justify-center gap-3 mt-2">
+                        <code className="text-2xl sm:text-3xl font-extrabold tracking-[0.2em] text-slate-900 font-mono select-all break-all">
+                          {invitation.entryCode}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={handleCopyToken}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold min-h-10 px-3 py-1 shrink-0 text-indigo-800 bg-white border border-indigo-200 hover:bg-indigo-100 rounded-lg transition-colors"
+                          title="Copiar código"
+                          aria-label="Copiar código do convite"
+                        >
+                          <Copy className="w-4 h-4" />
+                          <span>Copiar</span>
+                        </button>
+                      </div>
+                      <p className="text-xs text-indigo-900 mt-2">
+                        {isUsed
+                          ? 'Este código já foi validado na portaria.'
+                          : 'São 8 caracteres. Use se o QR Code não puder ser lido.'}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-rose-700 font-medium mt-2">
+                      Código indisponível. Entre em contato com a organização do evento.
                     </p>
-                    <div className="flex items-start gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                      <code className="flex-1 text-[11px] leading-relaxed text-slate-700 font-mono break-all select-all text-left">
-                        {invitation.entryCode}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={handleCopyToken}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold min-h-9 px-3 py-1 shrink-0 text-slate-400 hover:text-slate-700 rounded-sm transition-colors"
-                        title="Copiar código"
-                        aria-label="Copiar código do convite"
-                      >
-                        <Copy className="w-4 h-4" />
-                        <span>Copiar</span>
-                      </button>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      {isUsed
-                        ? 'Este código já foi validado na portaria.'
-                        : 'Use este código na portaria se o QR Code não puder ser lido.'}
-                    </p>
-                  </div>
-                )}
+                  )}
+                </div>
                 {!isUsed && (
                   <p className="text-xs text-slate-500 font-medium">
                     Entradas permitidas: <strong>{invitation.maxEntries}</strong>
