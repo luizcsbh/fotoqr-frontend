@@ -332,25 +332,27 @@ export const PublicInvitationPage: React.FC = () => {
                 <p className="font-bold text-sm">Convite Cancelado</p>
                 <p className="text-xs">Este convite foi revogado pela organização.</p>
               </div>
-            ) : isUsed ? (
-              <div className="p-6 bg-slate-100 rounded-2xl border border-slate-200 text-slate-700 space-y-2">
-                <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-                <p className="font-bold text-sm">Convite Já Utilizado</p>
-                <p className="text-xs">Entrada registrada na portaria do evento.</p>
-              </div>
             ) : (
               <div className="space-y-4">
-                <div className="inline-block p-4 bg-white rounded-2xl border-2 border-slate-900 shadow-md">
-                  <img
-                    src={invitation.qrCodeUrl}
-                    alt="QR Code do Convite"
-                    className="w-56 h-56 sm:w-64 sm:h-64 mx-auto object-contain"
-                  />
-                </div>
+                {isUsed ? (
+                  <div className="p-6 bg-slate-100 rounded-2xl border border-slate-200 text-slate-700 space-y-2">
+                    <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
+                    <p className="font-bold text-sm">Convite Já Utilizado</p>
+                    <p className="text-xs">Entrada registrada na portaria do evento.</p>
+                  </div>
+                ) : (
+                  <div className="inline-block p-4 bg-white rounded-2xl border-2 border-slate-900 shadow-md">
+                    <img
+                      src={invitation.qrCodeUrl}
+                      alt="QR Code do Convite"
+                      className="w-56 h-56 sm:w-64 sm:h-64 mx-auto object-contain"
+                    />
+                  </div>
+                )}
                 {token && (
                   <div className="max-w-xs mx-auto space-y-1">
                     <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
-                      Código do convite
+                      Código do convite · 8 caracteres
                     </p>
                     <div className="flex items-start gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
                       <code className="flex-1 text-[11px] leading-relaxed text-slate-700 font-mono break-all select-all text-left">
@@ -367,11 +369,18 @@ export const PublicInvitationPage: React.FC = () => {
                         <span>Copiar</span>
                       </button>
                     </div>
+                    <p className="text-xs text-slate-500">
+                      {isUsed
+                        ? 'Este código já foi validado na portaria.'
+                        : 'Use este código na portaria se o QR Code não puder ser lido.'}
+                    </p>
                   </div>
                 )}
-                <p className="text-xs text-slate-500 font-medium">
-                  Entradas permitidas: <strong>{invitation.maxEntries}</strong>
-                </p>
+                {!isUsed && (
+                  <p className="text-xs text-slate-500 font-medium">
+                    Entradas permitidas: <strong>{invitation.maxEntries}</strong>
+                  </p>
+                )}
               </div>
             )}
           </div>
