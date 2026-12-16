@@ -102,7 +102,7 @@ const features = [
   {
     icon: Star,
     title: 'Pesquisa de satisfação',
-    description: 'Configure os serviços para avaliação. Cinco dias após o evento, convidados com presença validada podem avaliar de 1 a 5 estrelas pelo link enviado por e-mail ou WhatsApp.',
+    description: 'Disponível nos planos Empresa: configure os serviços para avaliação e receba notas de 1 a 5 estrelas de convidados com presença validada.',
   },
 ];
 

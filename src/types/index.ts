@@ -10,6 +10,7 @@ export interface PlanFeatures {
   messageWall: boolean;
   staffLinks: boolean;
   reports: boolean;
+  satisfactionSurvey: boolean;
   aiModeration: boolean;
   manualPhotoReview: boolean;
   hideAds: boolean;

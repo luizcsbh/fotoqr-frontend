@@ -32,6 +32,7 @@ const personalFeatures: PlanDefinition['features'] = {
   messageWall: false,
   staffLinks: false,
   reports: false,
+  satisfactionSurvey: false,
   aiModeration: false,
   manualPhotoReview: false,
   hideAds: false,
@@ -45,6 +46,7 @@ const companyFeatures: PlanDefinition['features'] = {
   messageWall: true,
   staffLinks: true,
   reports: true,
+  satisfactionSurvey: true,
   aiModeration: false,
   manualPhotoReview: true,
   hideAds: true,
@@ -284,6 +286,7 @@ export const PlansPage: React.FC = () => {
             {renderFeatureLine(plan.features.invitations, 'Convites digitais + Lista de convidados')}
             {renderFeatureLine(plan.features.checkin, 'Portaria QR + Leitores exclusivos')}
             {renderFeatureLine(plan.features.reports, 'Métricas empresariais, relatórios XLSX / CSV e mala direta')}
+            {renderFeatureLine(plan.features.satisfactionSurvey, 'Pesquisa de satisfação pós-evento')}
             {renderFeatureLine(plan.features.hideAds, 'Sem anúncios (AdSense desativado)')}
           </ul>
         </div>
