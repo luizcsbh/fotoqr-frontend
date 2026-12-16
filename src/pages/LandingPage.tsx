@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Star,
   TicketCheck,
   Users,
 } from 'lucide-react';
@@ -97,6 +98,11 @@ const features = [
     icon: Music2,
     title: 'A trilha da festa',
     description: 'Receba pedidos de música dos convidados e acompanhe tudo em um painel para o DJ.',
+  },
+  {
+    icon: Star,
+    title: 'Pesquisa de satisfação',
+    description: 'Configure os serviços para avaliação. Cinco dias após o evento, convidados com presença validada podem avaliar de 1 a 5 estrelas pelo link enviado por e-mail ou WhatsApp.',
   },
 ];
 
