@@ -15,12 +15,22 @@ export const SatisfactionSurveyPage: React.FC = () => {
   const [ratings, setRatings] = useState<Record<number, number>>({});
   const [serviceComments, setServiceComments] = useState<Record<number, string>>({});
   const [comment, setComment] = useState('');
+  const [currentPage, setCurrentPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const currentCriterion = survey?.criteria[currentPage];
+  const isLastPage = survey ? currentPage === survey.criteria.length - 1 : false;
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setLoadError(false);
+    setSurvey(null);
+    setRatings({});
+    setServiceComments({});
+    setComment('');
+    setCurrentPage(0);
     satisfactionSurveyService.getPublicSurvey(token)
       .then((data) => {
         if (active) setSurvey(data);
@@ -35,6 +45,16 @@ export const SatisfactionSurveyPage: React.FC = () => {
       active = false;
     };
   }, [token]);
+
+  const goToNextPage = () => {
+    if (!survey) return;
+    const criterion = survey.criteria[currentPage];
+    if (!criterion || !ratings[criterion.id]) {
+      toast.error('Avalie este serviço antes de continuar.');
+      return;
+    }
+    setCurrentPage((page) => page + 1);
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -87,68 +107,140 @@ export const SatisfactionSurveyPage: React.FC = () => {
               <header>
                 <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Pesquisa de satisfação</p>
                 <h1 className="mt-2 text-2xl font-extrabold text-slate-900">{survey.eventTitle}</h1>
-                <p className="mt-2 text-sm text-slate-600">Avalie cada serviço de 1 a 5 estrelas.</p>
+                <p className="mt-2 text-sm text-slate-600">
+                  Avalie cada serviço de 1 a 5 estrelas. Você precisa avaliar para avançar.
+                </p>
               </header>
 
-              <form className="space-y-5" onSubmit={submit}>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {survey.criteria.map((criterion) => (
-                  <fieldset key={criterion.id} className="rounded-2xl border border-slate-200 p-4">
-                    <legend className="px-1 text-sm font-semibold text-slate-800">{criterion.title}</legend>
-                    <div className="mt-2 flex items-center gap-1" role="radiogroup" aria-label={`Avaliação de ${criterion.title}`}>
-                      {[1, 2, 3, 4, 5].map((rating) => (
-                        <button
-                          key={rating}
-                          type="button"
-                          role="radio"
-                          aria-checked={ratings[criterion.id] === rating}
-                          aria-label={`${rating} ${rating === 1 ? 'estrela' : 'estrelas'}`}
-                          onClick={() => setRatings((current) => ({ ...current, [criterion.id]: rating }))}
-                          className="rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                        >
-                          <Star
-                            className={`h-8 w-8 ${
-                              (ratings[criterion.id] ?? 0) >= rating
-                                ? 'fill-amber-400 text-amber-400'
-                                : 'text-slate-300'
-                            }`}
-                          />
-                        </button>
-                      ))}
+              {survey.criteria.length === 0 ? (
+                <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                  Esta pesquisa ainda não tem serviços para avaliar.
+                </p>
+              ) : (
+                <>
+                  <div>
+                    <div className="mb-2 flex items-center justify-between text-sm font-semibold text-slate-700">
+                      <span>
+                        Página {currentPage + 1} de {survey.criteria.length}
+                      </span>
+                      <span>{Math.round(((currentPage + 1) / survey.criteria.length) * 100)}%</span>
                     </div>
-                    <label className="mt-3 block text-xs font-medium text-slate-600">
-                      Opinião sobre este serviço (opcional)
-                      <textarea
-                        value={serviceComments[criterion.id] ?? ''}
-                        onChange={(event) =>
-                          setServiceComments((current) => ({ ...current, [criterion.id]: event.target.value }))
-                        }
-                        maxLength={1000}
-                        rows={2}
-                        placeholder="Deixe um comentário sobre o serviço."
-                        className="mt-1.5 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                    <div
+                      className="h-2 overflow-hidden rounded-full bg-slate-200"
+                      role="progressbar"
+                      aria-label="Progresso da pesquisa"
+                      aria-valuemin={1}
+                      aria-valuemax={survey.criteria.length}
+                      aria-valuenow={currentPage + 1}
+                    >
+                      <div
+                        className="h-full rounded-full bg-indigo-600 transition-all"
+                        style={{ width: `${((currentPage + 1) / survey.criteria.length) * 100}%` }}
                       />
-                    </label>
-                  </fieldset>
-                  ))}
-                </div>
+                    </div>
+                  </div>
 
-                <label className="block text-sm font-semibold text-slate-800">
-                  Comentário geral (opcional)
-                  <textarea
-                    value={comment}
-                    onChange={(event) => setComment(event.target.value)}
-                    maxLength={2000}
-                    rows={4}
-                    placeholder="Conte o que mais gostou ou o que pode melhorar."
-                    className="mt-2 w-full rounded-xl border border-slate-300 p-3 font-normal focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                  />
-                </label>
+                  {currentCriterion && (
+                    <form className="space-y-5" onSubmit={submit}>
+                      <fieldset className="rounded-2xl border border-slate-200 p-5 sm:p-6">
+                        <legend className="px-1 text-lg font-bold text-slate-900">
+                          {currentCriterion.title}
+                        </legend>
+                        <p className="mt-1 text-sm text-slate-600">Como você avalia este serviço?</p>
+                        <div
+                          className="mt-4 flex items-center gap-2"
+                          role="radiogroup"
+                          aria-label={`Avaliação de ${currentCriterion.title}`}
+                        >
+                          {[1, 2, 3, 4, 5].map((rating) => (
+                            <button
+                              key={rating}
+                              type="button"
+                              role="radio"
+                              aria-checked={ratings[currentCriterion.id] === rating}
+                              aria-label={`${rating} ${rating === 1 ? 'estrela' : 'estrelas'}`}
+                              onClick={() =>
+                                setRatings((current) => ({ ...current, [currentCriterion.id]: rating }))
+                              }
+                              className="rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                            >
+                              <Star
+                                className={`h-9 w-9 ${
+                                  (ratings[currentCriterion.id] ?? 0) >= rating
+                                    ? 'fill-amber-400 text-amber-400'
+                                    : 'text-slate-300'
+                                }`}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                        <label className="mt-5 block text-sm font-medium text-slate-700">
+                          Opinião sobre este serviço (opcional)
+                          <textarea
+                            value={serviceComments[currentCriterion.id] ?? ''}
+                            onChange={(event) =>
+                              setServiceComments((current) => ({
+                                ...current,
+                                [currentCriterion.id]: event.target.value,
+                              }))
+                            }
+                            maxLength={1000}
+                            rows={3}
+                            placeholder="Deixe um comentário sobre o serviço."
+                            className="mt-2 w-full rounded-lg border border-slate-300 p-3 text-sm font-normal focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                          />
+                        </label>
+                      </fieldset>
 
-                <Button type="submit" isLoading={submitting} className="w-full">
-                  Enviar avaliação
-                </Button>
-              </form>
+                      {isLastPage && (
+                        <label className="block text-sm font-semibold text-slate-800">
+                          Comentário geral (opcional)
+                          <textarea
+                            value={comment}
+                            onChange={(event) => setComment(event.target.value)}
+                            maxLength={2000}
+                            rows={4}
+                            placeholder="Conte o que mais gostou ou o que pode melhorar."
+                            className="mt-2 w-full rounded-xl border border-slate-300 p-3 font-normal focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                          />
+                        </label>
+                      )}
+
+                      <div className="flex gap-3">
+                        {currentPage > 0 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setCurrentPage((page) => page - 1)}
+                            className="flex-1"
+                          >
+                            Voltar
+                          </Button>
+                        )}
+                        {isLastPage ? (
+                          <Button
+                            type="submit"
+                            isLoading={submitting}
+                            disabled={!ratings[currentCriterion.id]}
+                            className="flex-1"
+                          >
+                            Enviar avaliação
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            onClick={goToNextPage}
+                            disabled={!ratings[currentCriterion.id]}
+                            className="flex-1"
+                          >
+                            Próximo serviço
+                          </Button>
+                        )}
+                      </div>
+                    </form>
+                  )}
+                </>
+              )}
             </>
           )}
         </Card>

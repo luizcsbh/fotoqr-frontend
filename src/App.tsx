@@ -37,6 +37,7 @@ import { SatisfactionSurveyPage } from './pages/SatisfactionSurveyPage';
 import { OrganizationMetricsPage } from './pages/OrganizationMetricsPage';
 import { MailingCampaignsPage } from './pages/MailingCampaignsPage';
 import { MarketingUnsubscribePage } from './pages/MarketingUnsubscribePage';
+import { SatisfactionSurveyPreviewPage } from './pages/SatisfactionSurveyPreviewPage';
 
 // Standard App Layout with Header and Footer
 const MainLayout: React.FC = () => {
@@ -135,6 +136,14 @@ export const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <MailingCampaignsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/event/:eventId/pesquisa-preview"
+          element={
+            <ProtectedRoute>
+              <SatisfactionSurveyPreviewPage />
             </ProtectedRoute>
           }
         />

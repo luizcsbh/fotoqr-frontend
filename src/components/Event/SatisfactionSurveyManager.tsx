@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { MessageSquareText, Plus, Save, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Eye, MessageSquareText, Plus, Save, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '../UI/Button';
 import { Card } from '../UI/Card';
@@ -84,15 +85,26 @@ export const SatisfactionSurveyManager: React.FC<SatisfactionSurveyManagerProps>
   return (
     <div className="space-y-6">
       <Card className="space-y-5 p-5 sm:p-6">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-            <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
-            Configure a pesquisa de satisfação
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Escolha os serviços que os convidados poderão avaliar. A pesquisa só será enviada depois de salva,
-            cinco dias após o evento, para convidados com check-in confirmado.
-          </p>
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+              <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+              Configure a pesquisa de satisfação
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Escolha os serviços que os convidados poderão avaliar. A pesquisa só será enviada depois de salva,
+              cinco dias após o evento, para convidados com check-in confirmado.
+            </p>
+          </div>
+          <Link
+            to={`/dashboard/event/${eventId}/pesquisa-preview`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-700 transition-colors hover:bg-indigo-50"
+          >
+            <Eye className="h-4 w-4" />
+            Visualizar como convidado
+          </Link>
         </div>
 
         <div
