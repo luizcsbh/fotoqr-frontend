@@ -57,7 +57,12 @@ export const formatWhatsAppPhone = (rawPhone?: string | null): string => {
 };
 
 // Gera a mensagem de convite personalizada para WhatsApp
-export const generateWhatsAppInviteMessage = (guestName: string, eventTitle: string, tokenHash: string): string => {
+export const generateWhatsAppInviteMessage = (
+  guestName: string,
+  eventTitle: string,
+  tokenHash: string,
+  entryCode: string
+): string => {
   const origin = window.location.origin;
   const inviteUrl = `${origin}/convite/${tokenHash}`;
   return (
@@ -65,6 +70,7 @@ export const generateWhatsAppInviteMessage = (guestName: string, eventTitle: str
     `Aqui está o seu convite oficial para *${eventTitle}*.\n\n` +
     `Acesse o seu convite e seu QR Code exclusivo de entrada pelo link abaixo:\n` +
     `${inviteUrl}\n\n` +
+    `Se precisar digitar na portaria, use o código: *${entryCode}*.\n\n` +
     `📱 _Apresente o QR Code na tela do seu celular no momento do check-in na portaria._\n` +
     `Esperamos por você!`
   );
@@ -195,7 +201,7 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
       return;
     }
 
-    const message = generateWhatsAppInviteMessage(inv.guestName, eventTitle, inv.tokenHash);
+    const message = generateWhatsAppInviteMessage(inv.guestName, eventTitle, inv.tokenHash, inv.entryCode);
     const waUrl = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`;
 
     // Abre o WhatsApp Web / App diretamente com o texto pré-carregado
@@ -245,7 +251,7 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
       const origin = window.location.origin;
       const inviteUrl = `${origin}/convite/${inv.tokenHash}`;
       const subject = `Seu Convite Oficial: ${eventTitle}`;
-      const body = `Olá, ${inv.guestName}!\n\nVocê recebeu seu convite oficial para ${eventTitle}.\n\nAcesse seu convite com QR Code de entrada pelo link abaixo:\n${inviteUrl}\n\nApresente na tela do celular no dia do evento!`;
+      const body = `Olá, ${inv.guestName}!\n\nVocê recebeu seu convite oficial para ${eventTitle}.\n\nAcesse seu convite com QR Code de entrada pelo link abaixo:\n${inviteUrl}\n\nSe precisar digitar na portaria, use o código: ${inv.entryCode}.\n\nApresente na tela do celular no dia do evento!`;
       const mailtoUrl = `mailto:${inv.guestEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
       window.open(mailtoUrl, '_blank');
@@ -540,6 +546,9 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
                           {inv.guestName}
                         </p>
                         <span className="text-xs text-slate-400">Cat: {inv.guestCategory}</span>
+                        <p className="mt-1 text-xs font-mono font-bold tracking-wider text-indigo-700">
+                          Código: {inv.entryCode}
+                        </p>
                       </td>
                       <td className="py-3.5 px-4">
                         {getStatusBadge(inv.status, inv.usedEntries, inv.maxEntries)}
@@ -771,7 +780,7 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
 
                     {/* Pré-visualização da Mensagem */}
                     <div className="bg-white p-3 rounded-lg border border-slate-200 text-xs text-slate-700 font-mono whitespace-pre-wrap leading-relaxed">
-                      {generateWhatsAppInviteMessage(currentWaGuest.guestName, eventTitle, currentWaGuest.tokenHash)}
+                      {generateWhatsAppInviteMessage(currentWaGuest.guestName, eventTitle, currentWaGuest.tokenHash, currentWaGuest.entryCode)}
                     </div>
                   </div>
 

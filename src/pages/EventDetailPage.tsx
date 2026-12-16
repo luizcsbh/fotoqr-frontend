@@ -27,6 +27,7 @@ import {
   BarChart3,
   Camera,
   Pencil,
+  Star,
 } from 'lucide-react';
 import { eventService } from '../services/event.service';
 import { photoService } from '../services/photo.service';
@@ -46,6 +47,7 @@ import { ReaderManager } from '../components/Event/ReaderManager';
 import { CoverEditor } from '../components/Event/CoverEditor';
 import { EventDashboardHub } from '../components/Event/EventDashboardHub';
 import { MessageWallManager } from '../components/Event/MessageWallManager';
+import { SatisfactionSurveyManager } from '../components/Event/SatisfactionSurveyManager';
 import { EditEventModal } from '../components/Event/EditEventModal';
 import toast from 'react-hot-toast';
 import { useAuth } from '../hooks/useAuth';
@@ -58,7 +60,17 @@ export const EventDetailPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
-  type TabType = 'photos' | 'guests' | 'invitations' | 'readers' | 'dj' | 'mural' | 'cover' | 'metrics';
+  const {
+    data: event,
+    isLoading: isLoadingEvent,
+    isError: isEventError,
+  } = useQuery({
+    queryKey: ['event', id],
+    queryFn: () => eventService.getEventById(id!),
+    enabled: !!id,
+  });
+
+  type TabType = 'photos' | 'guests' | 'invitations' | 'readers' | 'dj' | 'mural' | 'cover' | 'metrics' | 'satisfaction';
   const superUser = isSuperAdmin(user);
   const features = user?.plan?.features;
   const canUseInvitations = superUser || Boolean(features?.invitations);
@@ -67,6 +79,7 @@ export const EventDetailPage: React.FC = () => {
   const canUseMessageWall = Boolean(features?.messageWall);
   const canUseReports = superUser || Boolean(features?.reports);
   const canUseManualPhotoReview = Boolean(features?.manualPhotoReview);
+  const canUseSatisfaction = Boolean(event?.satisfaction_enabled);
 
   const ALL_EVENT_TABS: { id: TabType; label: string; Icon: React.ElementType; allowed: boolean }[] = [
     { id: 'photos', label: 'Galeria & Fotos', Icon: Camera, allowed: true },
@@ -77,6 +90,7 @@ export const EventDetailPage: React.FC = () => {
     { id: 'mural', label: 'Mural de Recados', Icon: MessageSquareHeart, allowed: canUseMessageWall },
     { id: 'cover', label: 'Capa & Convite', Icon: Palette, allowed: canUseInvitations },
     { id: 'metrics', label: 'Métricas & Relatórios', Icon: BarChart3, allowed: canUseReports },
+    { id: 'satisfaction', label: 'Satisfação', Icon: Star, allowed: canUseSatisfaction },
   ];
   const EVENT_TABS = ALL_EVENT_TABS.filter((t) => t.allowed);
   const allowedTabIds = new Set(EVENT_TABS.map((t) => t.id));
@@ -92,6 +106,7 @@ export const EventDetailPage: React.FC = () => {
     if (v === 'mural' || v === 'recados') return 'mural';
     if (v === 'cover' || v === 'capa') return 'cover';
     if (v === 'metrics' || v === 'metricas' || v === 'relatorios') return 'metrics';
+    if (v === 'satisfaction' || v === 'satisfacao') return 'satisfaction';
     return null;
   };
 
@@ -109,7 +124,7 @@ export const EventDetailPage: React.FC = () => {
     if (searchParams.get('edit') === 'true' || routeTab === 'edit' || routeTab === 'editar') {
       setIsEditModalOpen(true);
     }
-  }, [routeTab, searchParams, canUseInvitations, canUseCheckin, canUseDj, canUseMessageWall, canUseReports]);
+  }, [routeTab, searchParams, canUseInvitations, canUseCheckin, canUseDj, canUseMessageWall, canUseReports, canUseSatisfaction]);
 
   const setActiveTab = (newTab: TabType) => {
     if (!allowedTabIds.has(newTab)) return;
@@ -124,17 +139,6 @@ export const EventDetailPage: React.FC = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDownloadingZip, setIsDownloadingZip] = useState(false);
   const [deletingPhotoId, setDeletingPhotoId] = useState<string | null>(null);
-
-  // Fetch Event details
-  const {
-    data: event,
-    isLoading: isLoadingEvent,
-    isError: isEventError,
-  } = useQuery({
-    queryKey: ['event', id],
-    queryFn: () => eventService.getEventById(id!),
-    enabled: !!id,
-  });
 
   // Fetch Event Stats
   const { data: stats } = useQuery({
@@ -815,6 +819,10 @@ export const EventDetailPage: React.FC = () => {
       {/* Tab 8: Dashboard Metrics & Reports */}
       {canUseReports && activeTab === 'metrics' && (
         <EventDashboardHub eventId={event.id} />
+      )}
+
+      {canUseSatisfaction && activeTab === 'satisfaction' && (
+        <SatisfactionSurveyManager eventId={event.id} />
       )}
 
       {/* Delete Confirmation Modal */}

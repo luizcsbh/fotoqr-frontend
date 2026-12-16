@@ -315,7 +315,7 @@ export const QRScannerPage: React.FC = () => {
         <form onSubmit={handleManualSubmit} className="flex gap-2">
           <input
             type="text"
-            placeholder="Digitar código ou token..."
+            placeholder="Código curto do convite (8 caracteres)"
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
             disabled={validating}

@@ -78,9 +78,9 @@ export const PublicInvitationPage: React.FC = () => {
 
   // Same code the QR carries: the gate staff can type it in the scanner when the camera fails
   const handleCopyToken = async () => {
-    if (!token) return;
+    if (!data?.invitation.entryCode) return;
     try {
-      await navigator.clipboard.writeText(token);
+      await navigator.clipboard.writeText(data.invitation.entryCode);
       toast.success('Código do convite copiado!');
     } catch {
       toast.error('Não foi possível copiar o código.');
@@ -336,7 +336,7 @@ export const PublicInvitationPage: React.FC = () => {
                     </p>
                     <div className="flex items-start gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
                       <code className="flex-1 text-[11px] leading-relaxed text-slate-700 font-mono break-all select-all text-left">
-                        {token}
+                        {invitation.entryCode}
                       </code>
                       <button
                         type="button"

@@ -24,6 +24,7 @@ export const normalizeEvent = (ev: any): Event => {
     photo_count: ev.photo_count !== undefined ? Number(ev.photo_count) : (ev.photoCount !== undefined ? Number(ev.photoCount) : 0),
     storage_bytes_used: Number(ev.storage_bytes_used ?? ev.storageBytesUsed ?? 0),
     hide_ads: Boolean(ev.hide_ads ?? ev.hideAds ?? false),
+    satisfaction_enabled: Boolean(ev.satisfaction_enabled ?? ev.satisfactionEnabled ?? false),
     storage_mode: ev.storage_mode || ev.storageMode || 'fallback',
     category: ev.category ?? undefined,
     location: ev.location ?? undefined,

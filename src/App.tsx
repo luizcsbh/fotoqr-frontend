@@ -33,6 +33,7 @@ import { CompanyTeamPage } from './pages/CompanyTeamPage';
 import { AdminAuditPage } from './pages/AdminAuditPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { SatisfactionSurveyPage } from './pages/SatisfactionSurveyPage';
 
 // Standard App Layout with Header and Footer
 const MainLayout: React.FC = () => {
@@ -204,6 +205,7 @@ export const App: React.FC = () => {
 
       {/* Invitation & QR Scanner standalone routes */}
       <Route path="/convite/:token" element={<PublicInvitationPage />} />
+      <Route path="/avaliar/:token" element={<SatisfactionSurveyPage />} />
       <Route path="/placa/:token" element={<TableCardPage />} />
       {/* DJ / reader exclusive link: opens a session restricted to that console */}
       <Route path="/acesso/:token" element={<StaffAccessPage />} />
