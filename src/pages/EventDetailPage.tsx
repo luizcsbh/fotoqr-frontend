@@ -27,7 +27,6 @@ import {
   BarChart3,
   Camera,
   Pencil,
-  Star,
 } from 'lucide-react';
 import { eventService } from '../services/event.service';
 import { photoService } from '../services/photo.service';
@@ -70,7 +69,7 @@ export const EventDetailPage: React.FC = () => {
     enabled: !!id,
   });
 
-  type TabType = 'photos' | 'guests' | 'invitations' | 'readers' | 'dj' | 'mural' | 'cover' | 'metrics' | 'satisfaction';
+  type TabType = 'photos' | 'guests' | 'invitations' | 'readers' | 'dj' | 'mural' | 'cover' | 'metrics';
   const superUser = isSuperAdmin(user);
   const features = user?.plan?.features;
   const canUseInvitations = superUser || Boolean(features?.invitations);
@@ -89,8 +88,7 @@ export const EventDetailPage: React.FC = () => {
     { id: 'dj', label: 'DJ & Playlist', Icon: Music2, allowed: canUseDj },
     { id: 'mural', label: 'Mural de Recados', Icon: MessageSquareHeart, allowed: canUseMessageWall },
     { id: 'cover', label: 'Capa & Convite', Icon: Palette, allowed: canUseInvitations },
-    { id: 'metrics', label: 'Métricas & Relatórios', Icon: BarChart3, allowed: canUseReports },
-    { id: 'satisfaction', label: 'Satisfação', Icon: Star, allowed: canUseSatisfaction },
+    { id: 'metrics', label: 'Métricas & Relatórios', Icon: BarChart3, allowed: canUseReports || canUseSatisfaction },
   ];
   const EVENT_TABS = ALL_EVENT_TABS.filter((t) => t.allowed);
   const allowedTabIds = new Set(EVENT_TABS.map((t) => t.id));
@@ -106,7 +104,7 @@ export const EventDetailPage: React.FC = () => {
     if (v === 'mural' || v === 'recados') return 'mural';
     if (v === 'cover' || v === 'capa') return 'cover';
     if (v === 'metrics' || v === 'metricas' || v === 'relatorios') return 'metrics';
-    if (v === 'satisfaction' || v === 'satisfacao') return 'satisfaction';
+    if (v === 'satisfaction' || v === 'satisfacao') return 'metrics';
     return null;
   };
 
@@ -817,12 +815,11 @@ export const EventDetailPage: React.FC = () => {
       )}
 
       {/* Tab 8: Dashboard Metrics & Reports */}
-      {canUseReports && activeTab === 'metrics' && (
-        <EventDashboardHub eventId={event.id} />
-      )}
-
-      {canUseSatisfaction && activeTab === 'satisfaction' && (
-        <SatisfactionSurveyManager eventId={event.id} />
+      {activeTab === 'metrics' && (
+        <div className="space-y-8">
+          {canUseReports && <EventDashboardHub eventId={event.id} />}
+          {canUseSatisfaction && <SatisfactionSurveyManager eventId={event.id} />}
+        </div>
       )}
 
       {/* Delete Confirmation Modal */}
