@@ -87,17 +87,33 @@ export const SatisfactionSurveyManager: React.FC<SatisfactionSurveyManagerProps>
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
-            Pesquisa de satisfação
+            Configure a pesquisa de satisfação
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Escolha os serviços que os convidados poderão avaliar. A pesquisa é enviada cinco dias após o evento
-            para quem recebeu o convite por e-mail ou WhatsApp e teve check-in confirmado.
+            Escolha os serviços que os convidados poderão avaliar. A pesquisa só será enviada depois de salva,
+            cinco dias após o evento, para convidados com check-in confirmado.
           </p>
         </div>
 
-        <div className="space-y-2">
+        <div
+          role="status"
+          className={`rounded-xl border p-4 text-sm ${
+            survey.configured
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-amber-200 bg-amber-50 text-amber-900'
+          }`}
+        >
+          <strong>{survey.configured ? 'Pesquisa configurada' : 'Configuração necessária antes do envio'}</strong>
+          <p className="mt-1">
+            {survey.configured
+              ? 'Os critérios salvos serão usados nos próximos envios programados.'
+              : 'Revise os critérios abaixo e clique em “Salvar pesquisa”. Nenhum convite de avaliação será enviado antes disso.'}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {criteria.map((criterion, index) => (
-            <div key={criterion.id ?? `new-${index}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+            <div key={criterion.id ?? `new-${index}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 p-3">
               <input
                 type="checkbox"
                 checked={criterion.active}
@@ -194,9 +210,23 @@ export const SatisfactionSurveyManager: React.FC<SatisfactionSurveyManagerProps>
             </div>
             {survey.results.comments.length > 0 && (
               <div className="space-y-2 border-t border-slate-100 pt-4">
-                <h4 className="text-sm font-semibold text-slate-700">Comentários</h4>
+                <h4 className="text-sm font-semibold text-slate-700">Comentários gerais</h4>
                 {survey.results.comments.map((item, index) => (
                   <blockquote key={`${item.submittedAt}-${index}`} className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+                    {item.comment}
+                  </blockquote>
+                ))}
+              </div>
+            )}
+            {survey.results.serviceComments.length > 0 && (
+              <div className="space-y-2 border-t border-slate-100 pt-4">
+                <h4 className="text-sm font-semibold text-slate-700">Opiniões por serviço</h4>
+                {survey.results.serviceComments.map((item, index) => (
+                  <blockquote
+                    key={`${item.criterionId}-${item.submittedAt}-${index}`}
+                    className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600"
+                  >
+                    <strong className="mb-1 block text-slate-800">{item.title}</strong>
                     {item.comment}
                   </blockquote>
                 ))}

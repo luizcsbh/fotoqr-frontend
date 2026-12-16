@@ -13,6 +13,7 @@ export const SatisfactionSurveyPage: React.FC = () => {
   const { token = '' } = useParams<{ token: string }>();
   const [survey, setSurvey] = useState<PublicSurvey | null>(null);
   const [ratings, setRatings] = useState<Record<number, number>>({});
+  const [serviceComments, setServiceComments] = useState<Record<number, string>>({});
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -47,7 +48,11 @@ export const SatisfactionSurveyPage: React.FC = () => {
       setSubmitting(true);
       await satisfactionSurveyService.submitPublicSurvey(
         token,
-        survey.criteria.map((criterion) => ({ criterionId: criterion.id, rating: ratings[criterion.id] })),
+        survey.criteria.map((criterion) => ({
+          criterionId: criterion.id,
+          rating: ratings[criterion.id],
+          comment: serviceComments[criterion.id] ?? '',
+        })),
         comment
       );
       setSurvey({ ...survey, submitted: true });
@@ -86,7 +91,8 @@ export const SatisfactionSurveyPage: React.FC = () => {
               </header>
 
               <form className="space-y-5" onSubmit={submit}>
-                {survey.criteria.map((criterion) => (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {survey.criteria.map((criterion) => (
                   <fieldset key={criterion.id} className="rounded-2xl border border-slate-200 p-4">
                     <legend className="px-1 text-sm font-semibold text-slate-800">{criterion.title}</legend>
                     <div className="mt-2 flex items-center gap-1" role="radiogroup" aria-label={`Avaliação de ${criterion.title}`}>
@@ -110,11 +116,25 @@ export const SatisfactionSurveyPage: React.FC = () => {
                         </button>
                       ))}
                     </div>
+                    <label className="mt-3 block text-xs font-medium text-slate-600">
+                      Opinião sobre este serviço (opcional)
+                      <textarea
+                        value={serviceComments[criterion.id] ?? ''}
+                        onChange={(event) =>
+                          setServiceComments((current) => ({ ...current, [criterion.id]: event.target.value }))
+                        }
+                        maxLength={1000}
+                        rows={2}
+                        placeholder="Deixe um comentário sobre o serviço."
+                        className="mt-1.5 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                      />
+                    </label>
                   </fieldset>
-                ))}
+                  ))}
+                </div>
 
                 <label className="block text-sm font-semibold text-slate-800">
-                  Comentário (opcional)
+                  Comentário geral (opcional)
                   <textarea
                     value={comment}
                     onChange={(event) => setComment(event.target.value)}

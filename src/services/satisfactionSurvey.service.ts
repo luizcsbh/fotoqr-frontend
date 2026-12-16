@@ -18,9 +18,16 @@ export interface SurveyResults {
     count: number;
   }>;
   comments: Array<{ comment: string; submittedAt: string }>;
+  serviceComments: Array<{
+    criterionId: number;
+    title: string;
+    comment: string | null;
+    submittedAt: string;
+  }>;
 }
 
 export interface OwnerSurvey {
+  configured: boolean;
   criteria: SurveyCriterion[];
   results: SurveyResults;
 }
@@ -49,7 +56,7 @@ export const satisfactionSurveyService = {
 
   async submitPublicSurvey(
     token: string,
-    ratings: Array<{ criterionId: number; rating: number }>,
+    ratings: Array<{ criterionId: number; rating: number; comment?: string }>,
     comment: string
   ): Promise<void> {
     await api.post(`/api/satisfaction/public/${encodeURIComponent(token)}`, { ratings, comment });

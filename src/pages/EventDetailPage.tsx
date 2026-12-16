@@ -817,8 +817,8 @@ export const EventDetailPage: React.FC = () => {
       {/* Tab 8: Dashboard Metrics & Reports */}
       {activeTab === 'metrics' && (
         <div className="space-y-8">
-          {canUseReports && <EventDashboardHub eventId={event.id} />}
           {canUseSatisfaction && <SatisfactionSurveyManager eventId={event.id} />}
+          {canUseReports && <EventDashboardHub eventId={event.id} />}
         </div>
       )}
 
