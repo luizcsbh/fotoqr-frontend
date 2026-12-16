@@ -283,7 +283,7 @@ export const PlansPage: React.FC = () => {
             {renderFeatureLine(plan.features.djPlaylist, 'Playlist do DJ')}
             {renderFeatureLine(plan.features.invitations, 'Convites digitais + Lista de convidados')}
             {renderFeatureLine(plan.features.checkin, 'Portaria QR + Leitores exclusivos')}
-            {renderFeatureLine(plan.features.reports, 'Relatórios XLSX / CSV')}
+            {renderFeatureLine(plan.features.reports, 'Métricas empresariais, relatórios XLSX / CSV e mala direta')}
             {renderFeatureLine(plan.features.hideAds, 'Sem anúncios (AdSense desativado)')}
           </ul>
         </div>

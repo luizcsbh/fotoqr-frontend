@@ -34,6 +34,9 @@ import { AdminAuditPage } from './pages/AdminAuditPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { SatisfactionSurveyPage } from './pages/SatisfactionSurveyPage';
+import { OrganizationMetricsPage } from './pages/OrganizationMetricsPage';
+import { MailingCampaignsPage } from './pages/MailingCampaignsPage';
+import { MarketingUnsubscribePage } from './pages/MarketingUnsubscribePage';
 
 // Standard App Layout with Header and Footer
 const MainLayout: React.FC = () => {
@@ -116,6 +119,22 @@ export const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <CompanyTeamPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/metricas"
+          element={
+            <ProtectedRoute>
+              <OrganizationMetricsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/mala-direta"
+          element={
+            <ProtectedRoute>
+              <MailingCampaignsPage />
             </ProtectedRoute>
           }
         />
@@ -206,6 +225,7 @@ export const App: React.FC = () => {
       {/* Invitation & QR Scanner standalone routes */}
       <Route path="/convite/:token" element={<PublicInvitationPage />} />
       <Route path="/avaliar/:token" element={<SatisfactionSurveyPage />} />
+      <Route path="/descadastrar" element={<MarketingUnsubscribePage />} />
       <Route path="/placa/:token" element={<TableCardPage />} />
       {/* DJ / reader exclusive link: opens a session restricted to that console */}
       <Route path="/acesso/:token" element={<StaffAccessPage />} />

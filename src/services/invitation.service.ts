@@ -125,6 +125,14 @@ export const invitationService = {
     return response.data.data;
   },
 
+  async setPublicMarketingConsent(tokenOrHash: string, optedIn: boolean): Promise<boolean> {
+    const response = await api.post(
+      `/api/invitations/public/${encodeURIComponent(tokenOrHash)}/marketing-consent`,
+      { optedIn }
+    );
+    return Boolean(response.data?.data?.marketingConsent);
+  },
+
   /** PDF by invitation id — event admins only */
   async downloadPdf(invitationId: number, filename = 'convite.pdf') {
     const response = await api.get(`/api/invitations/${invitationId}/pdf`, {

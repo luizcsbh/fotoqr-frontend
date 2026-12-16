@@ -297,6 +297,8 @@ export interface Invitation {
 }
 
 export interface PublicInvitation {
+  marketingConsent: boolean;
+  canOptIntoMarketing: boolean;
   invitation: {
     id: number;
     status: string;

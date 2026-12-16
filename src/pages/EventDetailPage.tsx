@@ -827,7 +827,7 @@ export const EventDetailPage: React.FC = () => {
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
         title="Excluir este álbum?"
-        description="Esta ação é irreversível. Todas as fotos do evento serão apagadas e o QR Code deixará de funcionar."
+        description="As fotos, convites e dados operacionais serão removidos. Métricas agregadas e contatos com e-mail serão preservados na organização."
         maxWidth="sm"
         footer={
           <>

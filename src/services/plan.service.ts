@@ -51,6 +51,69 @@ export interface PlanMigrationPreview {
   policyRules: string[];
 }
 
+export interface OrganizationEventMetricRow {
+  eventId: number;
+  title: string;
+  category: string | null;
+  eventDate: string | null;
+  archivedAt: string | null;
+  deleted: boolean;
+  metrics: {
+    totalGuests: number;
+    totalInvitations: number;
+    totalCheckins: number;
+    absentGuests: number;
+    attendanceRate: number;
+    sentEmail: number;
+    sentWhatsApp: number;
+    satisfaction: {
+      totalResponses: number;
+      ratings: Array<{ criterionId: number; title: string; average: number; count: number }>;
+      comments: Array<{ service: string | null; comment: string; submittedAt: string }>;
+    };
+  };
+}
+
+export interface OrganizationMetricsOverview {
+  totals: {
+    eventCount: number;
+    totalGuests: number;
+    totalInvitations: number;
+    totalCheckins: number;
+    absentGuests: number;
+    sentEmail: number;
+    sentWhatsApp: number;
+    surveyResponses: number;
+    attendanceRate: number;
+    satisfactionAverage: number;
+  };
+  events: OrganizationEventMetricRow[];
+}
+
+export interface MailingDashboard {
+  contacts: Array<{
+    id: number;
+    name: string;
+    email: string;
+    marketingConsent: boolean;
+    sourceEventTitle: string | null;
+    consentUpdatedAt: string | null;
+  }>;
+  optedInCount: number;
+  campaigns: Array<{
+    id: number;
+    subject: string;
+    status: string;
+    recipientCount: number;
+    sentCount: number;
+    failedCount: number;
+    skippedCount: number;
+    createdAt: string;
+    completedAt: string | null;
+  }>;
+  emailConfigured: boolean;
+}
+
 export const planService = {
   async listPlans(): Promise<PlanDefinition[]> {
     const response = await api.get('/api/plans');
@@ -60,6 +123,32 @@ export const planService = {
   async getMyPlan(): Promise<MyAccountPlanResponse> {
     const response = await api.get('/api/plans/me');
     return response.data.data;
+  },
+
+  async getOrganizationMetrics(): Promise<OrganizationMetricsOverview> {
+    const response = await api.get('/api/organizations/metrics');
+    return response.data.data;
+  },
+
+  async getMailingDashboard(): Promise<MailingDashboard> {
+    const response = await api.get('/api/organizations/mailing');
+    return response.data.data;
+  },
+
+  async sendMarketingCampaign(subject: string, body: string): Promise<{
+    id: number;
+    status: string;
+    recipientCount: number;
+    sentCount: number;
+    failedCount: number;
+    skippedCount: number;
+  }> {
+    const response = await api.post('/api/organizations/campaigns', { subject, body });
+    return response.data.data;
+  },
+
+  async unsubscribeMarketingContact(contactId: number, token: string): Promise<void> {
+    await api.post(`/api/marketing/unsubscribe/${contactId}`, { token });
   },
 
   async previewMigration(planSlug: string): Promise<PlanMigrationPreview> {

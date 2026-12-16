@@ -26,6 +26,8 @@ export const PublicInvitationPage: React.FC = () => {
   const [data, setData] = useState<PublicInvitation | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
+  const [savingMarketingConsent, setSavingMarketingConsent] = useState(false);
 
   useEffect(() => {
     const fetchInvite = async () => {
@@ -34,6 +36,7 @@ export const PublicInvitationPage: React.FC = () => {
         setLoading(true);
         const res = await invitationService.getPublicInvitation(token);
         setData(res);
+        setMarketingConsent(res.marketingConsent);
       } catch (err: any) {
         toast.error('Convite não encontrado ou cancelado.');
       } finally {
@@ -43,6 +46,21 @@ export const PublicInvitationPage: React.FC = () => {
 
     fetchInvite();
   }, [token]);
+
+  const saveMarketingConsent = async () => {
+    if (!token || !data?.canOptIntoMarketing) return;
+    try {
+      setSavingMarketingConsent(true);
+      const saved = await invitationService.setPublicMarketingConsent(token, marketingConsent);
+      setMarketingConsent(saved);
+      setData((current) => current ? { ...current, marketingConsent: saved } : current);
+      toast.success(saved ? 'Consentimento registrado.' : 'Preferência de e-mail atualizada.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível salvar sua preferência.');
+    } finally {
+      setSavingMarketingConsent(false);
+    }
+  };
 
   const handleDownloadPdf = async () => {
     if (!data || !token) return;
@@ -357,6 +375,34 @@ export const PublicInvitationPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {data.canOptIntoMarketing && (
+            <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left">
+              <p className="text-sm font-bold text-slate-800">Mala direta da organização</p>
+              <p className="mt-1 text-xs leading-5 text-slate-600">
+                Autorize o envio de novidades e convites futuros por e-mail. A adesão é opcional e pode ser cancelada a qualquer momento.
+              </p>
+              <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={marketingConsent}
+                  onChange={(event) => setMarketingConsent(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-indigo-600"
+                />
+                <span>Quero receber campanhas e novidades por e-mail.</span>
+              </label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={saveMarketingConsent}
+                isLoading={savingMarketingConsent}
+                className="mt-3"
+              >
+                Salvar preferência
+              </Button>
+            </section>
+          )}
 
           {/* Action Buttons */}
           <div className="space-y-3 pt-3">
