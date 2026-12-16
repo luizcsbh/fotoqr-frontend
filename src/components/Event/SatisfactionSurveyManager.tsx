@@ -70,6 +70,10 @@ export const SatisfactionSurveyManager: React.FC<SatisfactionSurveyManagerProps>
     setNewCriterion('');
   };
 
+  const serviceComments = Array.isArray(survey?.results?.serviceComments)
+    ? survey.results.serviceComments
+    : [];
+
   if (loading) {
     return <div className="p-8 text-center text-sm text-slate-500">Carregando pesquisa de satisfação...</div>;
   }
@@ -230,10 +234,10 @@ export const SatisfactionSurveyManager: React.FC<SatisfactionSurveyManagerProps>
                 ))}
               </div>
             )}
-            {survey.results.serviceComments.length > 0 && (
+            {serviceComments.length > 0 && (
               <div className="space-y-2 border-t border-slate-100 pt-4">
                 <h4 className="text-sm font-semibold text-slate-700">Opiniões por serviço</h4>
-                {survey.results.serviceComments.map((item, index) => (
+                {serviceComments.map((item, index) => (
                   <blockquote
                     key={`${item.criterionId}-${item.submittedAt}-${index}`}
                     className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600"

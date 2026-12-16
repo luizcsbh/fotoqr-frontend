@@ -18,7 +18,7 @@ export interface SurveyResults {
     count: number;
   }>;
   comments: Array<{ comment: string; submittedAt: string }>;
-  serviceComments: Array<{
+  serviceComments?: Array<{
     criterionId: number;
     title: string;
     comment: string | null;
