@@ -82,6 +82,17 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
     void fetchGuests(page, limit, appliedSearch);
   }, [eventId, categoryFilter, page, limit, appliedSearch]);
 
+  useEffect(() => {
+    const trimmed = search.trim();
+    const timer = setTimeout(() => {
+      if (trimmed !== appliedSearch) {
+        setPage(1);
+        setAppliedSearch(trimmed);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search, appliedSearch]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = search.trim();

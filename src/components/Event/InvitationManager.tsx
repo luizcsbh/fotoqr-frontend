@@ -137,6 +137,17 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
   }, [eventId, page, limit, appliedSearch, statusFilter]);
 
   useEffect(() => {
+    const trimmed = search.trim();
+    const timer = setTimeout(() => {
+      if (trimmed !== appliedSearch) {
+        setPage(1);
+        setAppliedSearch(trimmed);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search, appliedSearch]);
+
+  useEffect(() => {
     void fetchConfig();
   }, [eventId]);
 

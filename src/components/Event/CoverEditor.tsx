@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card } from '../UI/Card';
 import { Button } from '../UI/Button';
 import {
@@ -140,6 +140,39 @@ export const CoverEditor: React.FC<CoverEditorProps> = ({
     setBgImageUrl('');
     if (bgFileInputRef.current) bgFileInputRef.current.value = '';
   };
+
+  useEffect(() => {
+    const query = mapSearchQuery.trim();
+    if (query.length < 3) {
+      setMapSuggestions([]);
+      setSearchingMap(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        setSearchingMap(true);
+        const results = await searchMapPlaces(query, controller.signal);
+        if (!controller.signal.aborted) {
+          setMapSuggestions(results);
+        }
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          setMapSuggestions([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setSearchingMap(false);
+        }
+      }
+    }, 450);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [mapSearchQuery]);
 
   const handleSearchMap = async () => {
     const query = mapSearchQuery.trim();
