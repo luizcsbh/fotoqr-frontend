@@ -37,6 +37,7 @@ export const invitationService = {
       backgroundImage?: string;
       invitationTemplate?: string;
       location?: string;
+      locationMapsUrl?: string;
       startAt?: string;
       coverFile?: File;
       bgFile?: File;
@@ -50,6 +51,7 @@ export const invitationService = {
       if (coverData.backgroundImage !== undefined) formData.append('backgroundImage', coverData.backgroundImage);
       if (coverData.invitationTemplate !== undefined) formData.append('invitationTemplate', coverData.invitationTemplate);
       if (coverData.location !== undefined) formData.append('location', coverData.location);
+      if (coverData.locationMapsUrl !== undefined) formData.append('locationMapsUrl', coverData.locationMapsUrl);
       if (coverData.startAt !== undefined) formData.append('startAt', coverData.startAt);
 
       const response = await api.post(`/api/events/${eventId}/cover`, formData, {

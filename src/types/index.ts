@@ -98,6 +98,7 @@ export interface Event {
   start_at?: string;
   end_at?: string;
   location?: string;
+  location_maps_url?: string;
   capacity?: number;
   cover_image?: string;
   background_image?: string;
@@ -160,6 +161,7 @@ export interface CreateEventData {
   start_at?: string;
   end_at?: string;
   location?: string;
+  location_maps_url?: string;
   capacity?: number;
   max_entries_per_invitation?: number;
   event_date?: string;
@@ -325,6 +327,7 @@ export interface PublicInvitation {
     startAt: string | null;
     endAt: string | null;
     location: string | null;
+    locationMapsUrl?: string | null;
     coverImage: string | null;
     backgroundImage: string | null;
     invitationTemplate?: string | null;

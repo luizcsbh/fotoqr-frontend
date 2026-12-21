@@ -15,11 +15,13 @@ import {
   Download,
   Copy,
   LayoutTemplate,
+  ExternalLink,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { invitationService } from '../services/invitation.service';
 import { PublicInvitation } from '../types';
 import { resolveInvitationLook } from '../utils/invitationTemplates';
+import { buildGoogleMapsSearchUrl, isValidMapsUrl } from '../utils/maps';
 
 export const PublicInvitationPage: React.FC = () => {
   const { token } = useParams<{ token: string }>();
@@ -158,7 +160,11 @@ export const PublicInvitationPage: React.FC = () => {
       `DTSTART:${formatDate(startDate)}`,
       `DTEND:${formatDate(endDate)}`,
       `SUMMARY:${escapeText(data.event.title)}`,
-      `DESCRIPTION:${escapeText(`Convite individual de ${data.guest.name}. Apresente o QR Code na entrada.\n${window.location.href}`)}`,
+      `DESCRIPTION:${escapeText(
+        `Convite individual de ${data.guest.name}. Apresente o QR Code na entrada.\n${
+          data.event.locationMapsUrl ? `Mapa: ${data.event.locationMapsUrl}\n` : ''
+        }${window.location.href}`
+      )}`,
       ...(data.event.location ? [`LOCATION:${escapeText(data.event.location)}`] : []),
       `URL:${window.location.href}`,
       'END:VEVENT',
@@ -294,17 +300,75 @@ export const PublicInvitationPage: React.FC = () => {
             )}
 
             {locationLines.length > 0 ? (
-              locationLines.map((line, idx) => (
-                <p key={idx} className="flex items-center gap-2.5">
-                  <MapPin className="w-5 h-5 shrink-0" style={{ color: look.accentColor }} />
-                  <span>{line}</span>
-                </p>
-              ))
+              <div className="space-y-1.5">
+                {locationLines.map((line, idx) => {
+                  const lineHref =
+                    locationLines.length === 1 && event.locationMapsUrl && isValidMapsUrl(event.locationMapsUrl)
+                      ? event.locationMapsUrl
+                      : buildGoogleMapsSearchUrl(line);
+
+                  return (
+                    <a
+                      key={idx}
+                      href={lineHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Abrir endereço no Google Maps"
+                      className="flex items-center gap-2.5 group underline decoration-slate-300 underline-offset-4 hover:decoration-current transition-colors"
+                    >
+                      <MapPin className="w-5 h-5 shrink-0" style={{ color: look.accentColor }} />
+                      <span className="group-hover:opacity-80">{line}</span>
+                      <ExternalLink
+                        className="w-3.5 h-3.5 shrink-0 opacity-65 group-hover:opacity-100"
+                        style={{ color: look.accentColor }}
+                      />
+                    </a>
+                  );
+                })}
+                {locationLines.length > 1 && event.locationMapsUrl && isValidMapsUrl(event.locationMapsUrl) && (
+                  <a
+                    href={event.locationMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold underline underline-offset-2 pt-0.5"
+                    style={{ color: look.accentColor }}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Abrir localização principal no Google Maps</span>
+                  </a>
+                )}
+              </div>
             ) : event.location ? (
-              <p className="flex items-center gap-2.5">
+              <a
+                href={
+                  event.locationMapsUrl && isValidMapsUrl(event.locationMapsUrl)
+                    ? event.locationMapsUrl
+                    : buildGoogleMapsSearchUrl(event.location)
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abrir endereço no Google Maps"
+                className="flex items-center gap-2.5 group underline decoration-slate-300 underline-offset-4 hover:decoration-current transition-colors"
+              >
                 <MapPin className="w-5 h-5 shrink-0" style={{ color: look.accentColor }} />
-                <span>{event.location}</span>
-              </p>
+                <span className="group-hover:opacity-80">{event.location}</span>
+                <ExternalLink
+                  className="w-3.5 h-3.5 shrink-0 opacity-65 group-hover:opacity-100"
+                  style={{ color: look.accentColor }}
+                />
+              </a>
+            ) : event.locationMapsUrl && isValidMapsUrl(event.locationMapsUrl) ? (
+              <a
+                href={event.locationMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 underline underline-offset-4"
+                style={{ color: look.accentColor }}
+              >
+                <MapPin className="w-5 h-5 shrink-0" />
+                <span>Ver localização no Google Maps</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
             ) : null}
           </div>
 

@@ -805,6 +805,7 @@ export const EventDetailPage: React.FC = () => {
           eventTitle={event.title}
           eventDescription={event.description}
           eventLocation={event.location}
+          eventLocationMapsUrl={event.location_maps_url}
           eventDate={event.start_at || event.start_date || event.event_date}
           initialCoverImage={event.cover_image}
           initialBgImage={event.background_image}

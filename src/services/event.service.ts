@@ -28,6 +28,7 @@ export const normalizeEvent = (ev: any): Event => {
     storage_mode: ev.storage_mode || ev.storageMode || 'fallback',
     category: ev.category ?? undefined,
     location: ev.location ?? undefined,
+    location_maps_url: ev.location_maps_url ?? ev.locationMapsUrl ?? undefined,
     start_at: ev.start_at || ev.startAt || undefined,
     end_at: ev.end_at || ev.endAt || undefined,
     cover_image: ev.cover_image || ev.coverImage || undefined,
