@@ -94,6 +94,18 @@ export const invitationService = {
     return response.data.data;
   },
 
+  async downloadGuestImportTemplate(format: 'xlsx' | 'csv' = 'xlsx') {
+    const response = await api.get('/api/guests/import-template', {
+      params: { format },
+      responseType: 'blob',
+    });
+    const mime =
+      format === 'csv'
+        ? 'text/csv; charset=utf-8'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    saveBlob(new Blob([response.data], { type: mime }), `modelo-importacao-convidados.${format}`);
+  },
+
   // ── Invitations ────────────────────────────────────────────────────────
 
   async listInvitations(eventId: string | number): Promise<Invitation[]> {

@@ -16,6 +16,7 @@ import {
   QrCode,
   FileSpreadsheet,
   Save,
+  Download,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAlert } from '../../hooks/useAlert';
@@ -41,6 +42,7 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
   const [showImportModal, setShowImportModal] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
+  const [downloadingTemplate, setDownloadingTemplate] = useState<'xlsx' | 'csv' | null>(null);
 
   // Form State
   const [name, setName] = useState('');
@@ -138,6 +140,18 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
       toast.error(err?.message || 'Erro na importação de convidados.');
     } finally {
       setImporting(false);
+    }
+  };
+
+  const handleDownloadTemplate = async (format: 'xlsx' | 'csv') => {
+    try {
+      setDownloadingTemplate(format);
+      await invitationService.downloadGuestImportTemplate(format);
+      toast.success(`Planilha modelo (.${format}) baixada!`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Não foi possível baixar a planilha modelo.');
+    } finally {
+      setDownloadingTemplate(null);
     }
   };
 
@@ -405,8 +419,41 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
       >
         <form onSubmit={handleImport} className="space-y-4">
           <p className="text-sm text-slate-600">
-            Envie sua planilha com as colunas <strong>Nome</strong>, <strong>Email</strong>, <strong>Telefone</strong> e <strong>Categoria</strong>. O sistema identifica e ignora duplicidades automaticamente.
+            Envie sua planilha com as colunas <strong>Nome</strong>, <strong>Email</strong>, <strong>Telefone</strong>, <strong>Categoria</strong> e <strong>Observações</strong>. O sistema identifica e ignora duplicidades automaticamente.
           </p>
+
+          <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-3.5 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold text-indigo-900">
+              <FileSpreadsheet className="w-4 h-4 text-indigo-600 shrink-0" />
+              <span>Não tem uma planilha pronta? Baixe o modelo de exemplo:</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleDownloadTemplate('xlsx')}
+                isLoading={downloadingTemplate === 'xlsx'}
+                disabled={downloadingTemplate !== null}
+                leftIcon={<Download className="w-3.5 h-3.5 text-indigo-600" />}
+                className="bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+              >
+                Baixar modelo (.xlsx)
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleDownloadTemplate('csv')}
+                isLoading={downloadingTemplate === 'csv'}
+                disabled={downloadingTemplate !== null}
+                leftIcon={<Download className="w-3.5 h-3.5 text-slate-600" />}
+                className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              >
+                Baixar modelo (.csv)
+              </Button>
+            </div>
+          </div>
 
           <div className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-500 transition-colors">
             <input
