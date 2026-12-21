@@ -4,6 +4,7 @@ import { Button } from '../UI/Button';
 import { Badge } from '../UI/Badge';
 import { EmptyState } from '../UI/EmptyState';
 import { Alert } from '../UI/Alert';
+import { Pagination } from '../UI/Pagination';
 import { useAlert } from '../../hooks/useAlert';
 import {
   QrCode,
@@ -23,6 +24,7 @@ import {
   Sparkles,
   Info,
   LayoutTemplate,
+  Search,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { invitationService } from '../../services/invitation.service';
@@ -80,6 +82,13 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
   const { showAlert, showConfirm } = useAlert();
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(15);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [dispatching, setDispatching] = useState(false);
   const [dispatchChannel, setDispatchChannel] = useState<'email' | 'whatsapp' | null>(null);
@@ -88,12 +97,25 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
   // Modal do Assistente de Disparo WhatsApp Web
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
   const [waQueueIndex, setWaQueueIndex] = useState(0);
+  const [waQueueList, setWaQueueList] = useState<Invitation[]>([]);
 
-  const fetchInvitations = async () => {
+  const fetchInvitations = async (
+    targetPage = page,
+    targetLimit = limit,
+    targetSearch = appliedSearch,
+    targetStatus = statusFilter
+  ) => {
     try {
       setLoading(true);
-      const data = await invitationService.listInvitations(eventId);
-      setInvitations(data || []);
+      const res = await invitationService.listInvitationsPage(eventId, {
+        page: targetPage,
+        limit: targetLimit,
+        search: targetSearch || undefined,
+        status: targetStatus || undefined,
+      });
+      setInvitations(res.items || []);
+      setTotal(res.pagination.total ?? 0);
+      setTotalPages(Math.max(1, res.pagination.totalPages ?? 1));
     } catch (err: any) {
       toast.error('Erro ao carregar convites emitidos.');
     } finally {
@@ -111,15 +133,25 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
   };
 
   useEffect(() => {
-    fetchInvitations();
-    fetchConfig();
+    void fetchInvitations(page, limit, appliedSearch, statusFilter);
+  }, [eventId, page, limit, appliedSearch, statusFilter]);
+
+  useEffect(() => {
+    void fetchConfig();
   }, [eventId]);
 
-  // Drop selections that no longer point to an active invitation (revoked, reissued, removed)
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = search.trim();
+    if (page !== 1) setPage(1);
+    setAppliedSearch(trimmed);
+  };
+
+  // Drop selections that are cancelled on the current page
   useEffect(() => {
     setSelectedIds((prev) => {
-      const activeIds = new Set(invitations.filter((i) => i.status !== 'cancelled').map((i) => i.id));
-      const next = prev.filter((id) => activeIds.has(id));
+      const cancelledOnPage = new Set(invitations.filter((i) => i.status === 'cancelled').map((i) => i.id));
+      const next = prev.filter((id) => !cancelledOnPage.has(id));
       return next.length === prev.length ? prev : next;
     });
   }, [invitations]);
@@ -271,12 +303,11 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
   // Disparo para todos ou selecionados via E-mail
   const handleDispatchEmail = async (ids?: number[]) => {
     const isAll = !ids || ids.length === 0;
-    const targetInvs = (isAll ? invitations : invitations.filter((i) => ids.includes(i.id))).filter(
-      (i) => i.status !== 'cancelled'
-    );
-    const count = targetInvs.length;
+    const activeIds = isAll
+      ? undefined
+      : ids.filter((id) => invitations.find((i) => i.id === id)?.status !== 'cancelled');
 
-    if (count === 0) {
+    if (isAll ? total === 0 : !activeIds || activeIds.length === 0) {
       toast.error('Nenhum convite ativo disponível para envio.');
       return;
     }
@@ -296,7 +327,7 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
 
     const confirmed = await showConfirm({
       title: 'Disparo de Convites por E-mail',
-      message: `Deseja enviar o convite por e-mail para ${isAll ? 'TODOS os convidados ativos' : `${count} convidado(s) selecionado(s)`}?`,
+      message: `Deseja enviar o convite por e-mail para ${isAll ? 'TODOS os convidados ativos' : `${activeIds!.length} convidado(s) selecionado(s)`}?`,
       variant: 'info',
       confirmText: 'Iniciar Disparo',
       cancelText: 'Cancelar',
@@ -306,10 +337,9 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
     try {
       setDispatching(true);
       setDispatchChannel('email');
-      const validIds = targetInvs.map((i) => i.id);
-      const res = await invitationService.sendEmailBatch(eventId, validIds, false);
+      const res = await invitationService.sendEmailBatch(eventId, activeIds, false);
       toast.success(`Disparo de e-mails concluído: ${res.sent} enviado(s) com sucesso${res.failed > 0 ? `, ${res.failed} falha(s)` : ''}!`);
-      fetchInvitations();
+      void fetchInvitations();
     } catch (err: any) {
       toast.error(err?.message || 'Falha no envio de e-mails.');
     } finally {
@@ -321,21 +351,12 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
   // Disparo para todos ou selecionados via WhatsApp
   const handleDispatchWhatsApp = async (ids?: number[]) => {
     const isAll = !ids || ids.length === 0;
-    const targetInvs = (isAll ? invitations : invitations.filter((i) => ids.includes(i.id))).filter(
-      (i) => i.status !== 'cancelled'
-    );
-    const invsWithPhone = targetInvs.filter((i) => Boolean(i.guestPhone));
-
-    if (invsWithPhone.length === 0) {
-      toast.error('Nenhum dos convidados ativos possui telefone cadastrado.');
-      return;
-    }
 
     // Se o backend tem a API Cloud oficial configurada
     if (deliveryConfig?.whatsappApiConfigured) {
       const confirmed = await showConfirm({
         title: 'Disparo via WhatsApp Cloud API',
-        message: `Deseja disparar convites via WhatsApp Cloud API para ${invsWithPhone.length} convidado(s)?`,
+        message: `Deseja disparar convites via WhatsApp Cloud API para ${isAll ? 'todos os convidados ativos com telefone' : `${ids!.length} convidado(s) selecionado(s)`}?`,
         variant: 'info',
         confirmText: 'Iniciar Disparo',
         cancelText: 'Cancelar',
@@ -346,10 +367,9 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
       try {
         setDispatching(true);
         setDispatchChannel('whatsapp');
-        const validIds = invsWithPhone.map((i) => i.id);
-        const res = await invitationService.sendWhatsAppBatch(eventId, validIds);
+        const res = await invitationService.sendWhatsAppBatch(eventId, isAll ? undefined : ids);
         toast.success(`Disparo de WhatsApp concluído: ${res.sent} enviado(s)${res.failed > 0 ? `, ${res.failed} falha(s)` : ''}!`);
-        fetchInvitations();
+        void fetchInvitations();
       } catch (err: any) {
         toast.error(err?.message || 'Falha no envio de WhatsApp.');
       } finally {
@@ -360,18 +380,38 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
     }
 
     // Se não há API Cloud configurada (ou o organizador prefere enviar pelo seu WhatsApp Web/App direto):
-    // Abre o assistente de disparo sequencial
-    setWaQueueIndex(0);
-    setIsWhatsAppModalOpen(true);
+    // Busca a lista completa do evento para montar a fila sequencial mesmo quando paginada
+    try {
+      const allInvitations = await invitationService.listInvitations(eventId);
+      const activeAll = allInvitations.filter((i) => i.status !== 'cancelled');
+      const queue = (isAll ? activeAll : activeAll.filter((i) => ids!.includes(i.id))).filter((i) =>
+        Boolean(i.guestPhone)
+      );
+
+      if (queue.length === 0) {
+        toast.error('Nenhum dos convidados ativos possui telefone cadastrado.');
+        return;
+      }
+
+      setWaQueueList(queue);
+      setWaQueueIndex(0);
+      setIsWhatsAppModalOpen(true);
+    } catch {
+      toast.error('Não foi possível preparar a fila de WhatsApp.');
+    }
   };
 
   const activeInvitations = invitations.filter((i) => i.status !== 'cancelled');
+  const allCurrentPageSelected =
+    activeInvitations.length > 0 && activeInvitations.every((i) => selectedIds.includes(i.id));
 
   const toggleSelectAll = () => {
-    if (activeInvitations.length > 0 && selectedIds.length === activeInvitations.length) {
-      setSelectedIds([]);
+    if (allCurrentPageSelected) {
+      const pageIds = new Set(activeInvitations.map((i) => i.id));
+      setSelectedIds(selectedIds.filter((id) => !pageIds.has(id)));
     } else {
-      setSelectedIds(activeInvitations.map((i) => i.id));
+      const merged = new Set([...selectedIds, ...activeInvitations.map((i) => i.id)]);
+      setSelectedIds(Array.from(merged));
     }
   };
 
@@ -392,12 +432,6 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
     if (status === 'sent') return <Badge variant="info">Enviado ({used}/{max})</Badge>;
     return <Badge variant="warning">Pendente ({used}/{max})</Badge>;
   };
-
-  // Lista de convites selecionados ou todos que possuem telefone para o assistente WhatsApp (exclui cancelados)
-  const waQueueList = (selectedIds.length > 0
-    ? activeInvitations.filter((i) => selectedIds.includes(i.id))
-    : activeInvitations
-  ).filter((i) => Boolean(i.guestPhone));
 
   const currentWaGuest = waQueueList[waQueueIndex];
 
@@ -429,7 +463,7 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
           </Button>
 
           <span className="text-xs text-slate-500 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 font-medium">
-            Total emitidos: <strong className="text-slate-800">{invitations.length}</strong>
+            Total emitidos: <strong className="text-slate-800">{total}</strong>
             {selectedIds.length > 0 && (
               <span className="text-indigo-600 font-bold ml-1.5">
                 • {selectedIds.length} selecionado(s)
@@ -445,7 +479,7 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
             type="button"
             size="sm"
             variant="secondary"
-            disabled={dispatching || invitations.length === 0}
+            disabled={dispatching || total === 0}
             isLoading={dispatching && dispatchChannel === 'email'}
             onClick={(event) => {
               event.preventDefault();
@@ -466,7 +500,7 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
             type="button"
             size="sm"
             variant="success"
-            disabled={dispatching || invitations.length === 0}
+            disabled={dispatching || total === 0}
             isLoading={dispatching && dispatchChannel === 'whatsapp'}
             onClick={(event) => {
               event.preventDefault();
@@ -484,6 +518,57 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
         </div>
       </div>
 
+      {/* Search, Status Filter & Page Size */}
+      <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 bg-white p-4 rounded-xl shadow-xs border border-slate-100">
+        <form onSubmit={handleSearchSubmit} className="flex gap-2 flex-1 max-w-md">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              placeholder="Buscar por convidado, contato ou código..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-10 w-full text-sm rounded-lg border border-slate-300 pl-9 pr-3 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+            />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          </div>
+          <Button type="submit" variant="secondary" size="sm">
+            Buscar
+          </Button>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filtrar por status do convite"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            className="h-10 text-sm rounded-lg border border-slate-300 px-3 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="">Todos os Status</option>
+            <option value="pending">Pendente</option>
+            <option value="sent">Enviado</option>
+            <option value="used">Utilizado</option>
+            <option value="cancelled">Cancelado</option>
+          </select>
+
+          <select
+            aria-label="Convites por página"
+            value={limit}
+            onChange={(e) => {
+              setLimit(Number(e.target.value));
+              setPage(1);
+            }}
+            className="h-10 text-sm rounded-lg border border-slate-300 px-3 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value={15}>15 por página</option>
+            <option value={25}>25 por página</option>
+            <option value={50}>50 por página</option>
+          </select>
+        </div>
+      </div>
+
       {/* Invitations Table */}
       <Card className="overflow-hidden">
         {loading ? (
@@ -491,10 +576,14 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
         ) : invitations.length === 0 ? (
           <EmptyState
             icon={<QrCode className="w-8 h-8" />}
-            title="Nenhum convite emitido ainda"
-            description="Cadastre convidados e clique no botão acima para gerar convites individuais com QR Code exclusivo."
-            actionText="Gerar Convites em Lote"
-            onAction={handleBulkGenerate}
+            title={appliedSearch || statusFilter ? 'Nenhum convite encontrado para este filtro' : 'Nenhum convite emitido ainda'}
+            description={
+              appliedSearch || statusFilter
+                ? 'Ajuste a busca ou o filtro de status para ver outros convites.'
+                : 'Cadastre convidados e clique no botão acima para gerar convites individuais com QR Code exclusivo.'
+            }
+            actionText={appliedSearch || statusFilter ? undefined : 'Gerar Convites em Lote'}
+            onAction={appliedSearch || statusFilter ? undefined : handleBulkGenerate}
           />
         ) : (
           <div className="overflow-x-auto">
@@ -504,11 +593,11 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
                   <th className="py-3 px-4 w-10">
                     <input
                       type="checkbox"
-                      checked={activeInvitations.length > 0 && selectedIds.length === activeInvitations.length}
+                      checked={allCurrentPageSelected}
                       disabled={activeInvitations.length === 0}
                       onChange={toggleSelectAll}
                       className="rounded-sm text-indigo-600 focus:ring-indigo-500 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      title={activeInvitations.length === 0 ? 'Nenhum convite ativo para selecionar' : 'Selecionar todos os convites ativos'}
+                      title={activeInvitations.length === 0 ? 'Nenhum convite ativo para selecionar' : 'Selecionar todos os convites ativos desta página'}
                     />
                   </th>
                   <th className="py-3 px-4">Convidado</th>
@@ -709,6 +798,16 @@ export const InvitationManager: React.FC<InvitationManagerProps> = ({ eventId, e
           </div>
         )}
       </Card>
+
+      {!loading && total > 0 && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          itemLabel="convite(s)"
+          onPageChange={(nextPage) => setPage(nextPage)}
+        />
+      )}
 
       {/* Modal Assistente de Disparo WhatsApp Web */}
       {isWhatsAppModalOpen && (

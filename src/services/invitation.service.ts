@@ -113,6 +113,25 @@ export const invitationService = {
     return response.data.data;
   },
 
+  async listInvitationsPage(
+    eventId: string | number,
+    params?: { page?: number; limit?: number; search?: string; status?: string }
+  ): Promise<{
+    items: Invitation[];
+    pagination: { page: number; limit: number; total: number; totalPages: number };
+  }> {
+    const response = await api.get(`/api/events/${eventId}/invitations`, { params });
+    return {
+      items: response.data?.data ?? [],
+      pagination: response.data?.pagination ?? {
+        page: 1,
+        limit: params?.limit ?? 15,
+        total: (response.data?.data ?? []).length,
+        totalPages: 1,
+      },
+    };
+  },
+
   async generateInvitation(eventId: string | number, guestId: number, options?: { maxEntries?: number }) {
     const response = await api.post(`/api/events/${eventId}/invitations`, { guestId, ...options });
     return response.data.data;
