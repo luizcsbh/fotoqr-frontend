@@ -4,12 +4,12 @@ import { Button } from '../UI/Button';
 import { Modal } from '../UI/Modal';
 import { Badge } from '../UI/Badge';
 import { EmptyState } from '../UI/EmptyState';
+import { Pagination } from '../UI/Pagination';
 import {
   Users,
   UserPlus,
   Upload,
   Search,
-  Filter,
   Trash2,
   Mail,
   Phone,
@@ -17,6 +17,8 @@ import {
   FileSpreadsheet,
   Save,
   Download,
+  CheckCircle2,
+  Clock,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAlert } from '../../hooks/useAlert';
@@ -35,7 +37,12 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(15);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
@@ -52,25 +59,18 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchGuests = async () => {
+  const fetchGuests = async (targetPage = page, targetLimit = limit, targetSearch = appliedSearch) => {
     try {
       setLoading(true);
-      // The API pages results (max 100 per page): load every page so no guest is left out of the list
-      const all: Guest[] = [];
-      let page = 1;
-      let totalPages = 1;
-      do {
-        const res = await invitationService.listGuests(eventId, {
-          search: search || undefined,
-          category: categoryFilter || undefined,
-          page,
-          limit: 100,
-        });
-        all.push(...(res.data || []));
-        totalPages = res.pagination?.totalPages || 1;
-        page++;
-      } while (page <= totalPages && page <= 100);
-      setGuests(all);
+      const res = await invitationService.listGuests(eventId, {
+        search: targetSearch || undefined,
+        category: categoryFilter || undefined,
+        page: targetPage,
+        limit: targetLimit,
+      });
+      setGuests(res.data || []);
+      setTotal(res.pagination?.total ?? 0);
+      setTotalPages(Math.max(1, res.pagination?.totalPages ?? 1));
     } catch (err: any) {
       toast.error('Erro ao carregar lista de convidados.');
     } finally {
@@ -79,12 +79,16 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
   };
 
   useEffect(() => {
-    fetchGuests();
-  }, [eventId, categoryFilter]);
+    void fetchGuests(page, limit, appliedSearch);
+  }, [eventId, categoryFilter, page, limit, appliedSearch]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchGuests();
+    const trimmed = search.trim();
+    if (page !== 1) {
+      setPage(1);
+    }
+    setAppliedSearch(trimmed);
   };
 
   const handleAddGuest = async (e: React.FormEvent) => {
@@ -110,7 +114,8 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
       setEmail('');
       setPhone('');
       setNotes('');
-      fetchGuests();
+      if (page !== 1) setPage(1);
+      else void fetchGuests(1, limit, appliedSearch);
       if (onInvitationsUpdated) onInvitationsUpdated();
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao cadastrar convidado.');
@@ -134,7 +139,8 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
       );
       setShowImportModal(false);
       setImportFile(null);
-      fetchGuests();
+      if (page !== 1) setPage(1);
+      else void fetchGuests(1, limit, appliedSearch);
       if (onInvitationsUpdated) onInvitationsUpdated();
     } catch (err: any) {
       toast.error(err?.message || 'Erro na importação de convidados.');
@@ -168,7 +174,9 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
     try {
       await invitationService.deleteGuest(eventId, guestId);
       toast.success('Convidado removido.');
-      fetchGuests();
+      const nextPage = guests.length <= 1 && page > 1 ? page - 1 : page;
+      if (nextPage !== page) setPage(nextPage);
+      else void fetchGuests(nextPage, limit, appliedSearch);
       if (onInvitationsUpdated) onInvitationsUpdated();
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao remover convidado.');
@@ -181,6 +189,7 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
       toast.success('Convite com QR Code gerado!');
       // The event end already passed: the gate would refuse this invitation as expired
       if (invite?.warning) toast(invite.warning, { icon: '⚠️', duration: 8000 });
+      void fetchGuests(page, limit, appliedSearch);
       if (onInvitationsUpdated) onInvitationsUpdated();
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao gerar convite.');
@@ -210,13 +219,30 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <select
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
+            onChange={(e) => {
+              setCategoryFilter(e.target.value);
+              setPage(1);
+            }}
             className="h-11 text-sm rounded-lg border border-slate-300 px-3 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
           >
             <option value="">Todas as Categorias</option>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
+          </select>
+
+          <select
+            aria-label="Itens por página"
+            value={limit}
+            onChange={(e) => {
+              setLimit(Number(e.target.value));
+              setPage(1);
+            }}
+            className="h-11 text-sm rounded-lg border border-slate-300 px-3 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value={15}>15 por página</option>
+            <option value={25}>25 por página</option>
+            <option value={50}>50 por página</option>
           </select>
 
           <Button
@@ -261,63 +287,112 @@ export const GuestManager: React.FC<GuestManagerProps> = ({ eventId, onInvitatio
                   <th className="py-3 px-4">Nome</th>
                   <th className="py-3 px-4">Contato</th>
                   <th className="py-3 px-4">Categoria</th>
+                  <th className="py-3 px-4">Convite</th>
                   <th className="py-3 px-4">Observações</th>
                   <th className="py-3 px-4 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {guests.map((guest) => (
-                  <tr key={guest.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3.5 px-4 font-semibold text-slate-800">
-                      {guest.name}
-                    </td>
-                    <td className="py-3.5 px-4 space-y-0.5">
-                      {guest.email && (
-                        <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                          <Mail className="w-3.5 h-3.5 text-slate-400" />
-                          {guest.email}
-                        </div>
-                      )}
-                      {guest.phone && (
-                        <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                          <Phone className="w-3.5 h-3.5 text-slate-400" />
-                          {guest.phone}
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <Badge variant={guest.category === 'VIP' ? 'warning' : 'info'}>
-                        {guest.category}
-                      </Badge>
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-500 max-w-xs truncate">
-                      {guest.notes || '-'}
-                    </td>
-                    <td className="py-3.5 px-4 text-right space-x-2">
-                      <button
-                        title="Gerar / Ver Convite QR Code"
-                        onClick={() => handleGenerateInvite(guest.id)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold min-h-9 px-3 py-1 text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors"
-                      >
-                        <QrCode className="w-4 h-4" />
-                        <span>Convite</span>
-                      </button>
-                      <button
-                        title="Remover Convidado"
-                        onClick={() => handleDelete(guest.id, guest.name)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold min-h-9 px-3 py-1 text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        <span>Remover</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {guests.map((guest) => {
+                  const hasInvite = Boolean(guest.hasInvitation || guest.invitationStatus);
+                  const inviteStatus = guest.invitationStatus;
+
+                  return (
+                    <tr key={guest.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3.5 px-4 font-semibold text-slate-800">
+                        {guest.name}
+                      </td>
+                      <td className="py-3.5 px-4 space-y-0.5">
+                        {guest.email && (
+                          <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                            <Mail className="w-3.5 h-3.5 text-slate-400" />
+                            {guest.email}
+                          </div>
+                        )}
+                        {guest.phone && (
+                          <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                            <Phone className="w-3.5 h-3.5 text-slate-400" />
+                            {guest.phone}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <Badge variant={guest.category === 'VIP' ? 'warning' : 'info'}>
+                          {guest.category}
+                        </Badge>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {hasInvite ? (
+                          inviteStatus === 'used' ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                              Utilizado
+                            </span>
+                          ) : inviteStatus === 'sent' ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                              Convite enviado
+                            </span>
+                          ) : inviteStatus === 'expired' ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                              <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                              Gerado (expirado)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                              Convite gerado
+                            </span>
+                          )
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">
+                            Não gerado
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-slate-500 max-w-xs truncate">
+                        {guest.notes || '-'}
+                      </td>
+                      <td className="py-3.5 px-4 text-right space-x-2">
+                        <button
+                          title={hasInvite ? 'Regerar Convite QR Code' : 'Gerar Convite QR Code'}
+                          onClick={() => handleGenerateInvite(guest.id)}
+                          className={`inline-flex items-center gap-1.5 text-xs font-semibold min-h-9 px-3 py-1 rounded-md transition-colors ${
+                            hasInvite
+                              ? 'text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100'
+                              : 'text-indigo-600 hover:bg-indigo-50'
+                          }`}
+                        >
+                          <QrCode className="w-4 h-4" />
+                          <span>{hasInvite ? 'Reemitir' : 'Gerar Convite'}</span>
+                        </button>
+                        <button
+                          title="Remover Convidado"
+                          onClick={() => handleDelete(guest.id, guest.name)}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold min-h-9 px-3 py-1 text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span>Remover</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </Card>
+
+      {!loading && total > 0 && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          itemLabel="convidado(s)"
+          onPageChange={(nextPage) => setPage(nextPage)}
+        />
+      )}
 
       {/* Modal Add Guest */}
       <Modal

@@ -260,6 +260,9 @@ export interface Guest {
   category: GuestCategory | string;
   notes: string | null;
   externalId: string | null;
+  hasInvitation?: boolean;
+  invitationId?: number | null;
+  invitationStatus?: 'pending' | 'sent' | 'used' | 'expired' | null;
   createdAt: string;
   updatedAt: string;
 }
