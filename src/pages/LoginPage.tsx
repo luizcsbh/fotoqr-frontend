@@ -1,4 +1,5 @@
 import React, { FormEvent, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -11,7 +12,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/auth.service';
-import { AccountType } from '../types';
+import { planService } from '../services/plan.service';
+import { AccountType, PlanDefinition } from '../types';
 import { Card } from '../components/UI/Card';
 import { Button } from '../components/UI/Button';
 import { PasswordInput } from '../components/UI/PasswordInput';
@@ -26,23 +28,54 @@ function getErrorMessage(error: unknown): string {
   return 'Não foi possível concluir seu acesso. Tente novamente.';
 }
 
+function formatPlanPrice(plan: PlanDefinition): string {
+  if (plan.priceCents <= 0) return plan.billingInterval === 'free' ? 'Grátis' : 'Sob consulta';
+  const price = (plan.priceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const interval = plan.billingInterval === 'one_time'
+    ? 'evento'
+    : plan.billingInterval === 'yearly'
+      ? 'ano'
+      : 'mês';
+  return `${price} / ${interval}`;
+}
+
 export const LoginPage: React.FC = () => {
   const { isAuthenticated, refreshUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const isRegistering = searchParams.get('mode') === 'register';
+  const requestedPlanSlug = searchParams.get('plan') ?? '';
   const [name, setName] = useState('');
+<<<<<<< HEAD
   // Links de cadastro podem chegar com ?type=company (ex.: "Sou empresa de eventos" na página inicial)
   const [accountType, setAccountType] = useState<AccountType>(() =>
     searchParams.get('type') === 'company' ? 'company' : 'personal'
   );
+=======
+  const [accountType, setAccountType] = useState<AccountType>('personal');
+  const [planSlug, setPlanSlug] = useState(requestedPlanSlug);
+>>>>>>> c96ba88 (feat: add plan selection to user registration and navigation links)
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { data: plans, isLoading: isLoadingPlans, isError: isPlansError } = useQuery({
+    queryKey: ['plans'],
+    queryFn: () => planService.listPlans(),
+    enabled: isRegistering,
+  });
+  const registerablePlans = (plans ?? []).filter((plan) => plan.slug !== 'company_enterprise');
+  const selectedPlan = registerablePlans.find((plan) => plan.slug === planSlug);
+  const accountPlans = registerablePlans.filter((plan) => plan.segment === accountType);
+
+  useEffect(() => {
+    setPlanSlug(requestedPlanSlug);
+    const requestedPlan = plans?.find((plan) => plan.slug === requestedPlanSlug && plan.slug !== 'company_enterprise');
+    if (requestedPlan) setAccountType(requestedPlan.segment);
+  }, [requestedPlanSlug, plans]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -63,7 +96,11 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       if (isRegistering) {
-        await authService.register(name, email, password, accountType, companyName);
+        if (!selectedPlan) {
+          setError('Escolha um plano para continuar.');
+          return;
+        }
+        await authService.register(name, email, password, accountType, companyName, planSlug);
       } else {
         await authService.login(email, password);
       }
@@ -112,8 +149,12 @@ export const LoginPage: React.FC = () => {
               role="tab"
               aria-selected={isRegistering}
               onClick={() => {
+<<<<<<< HEAD
                 // Keep the page to return to after signing in (e.g. the payment of the chosen plan)
                 setSearchParams({ mode: 'register' }, { state: location.state });
+=======
+                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'register' });
+>>>>>>> c96ba88 (feat: add plan selection to user registration and navigation links)
                 setError('');
               }}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
@@ -127,7 +168,11 @@ export const LoginPage: React.FC = () => {
               role="tab"
               aria-selected={!isRegistering}
               onClick={() => {
+<<<<<<< HEAD
                 setSearchParams({ mode: 'login' }, { state: location.state });
+=======
+                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'login' });
+>>>>>>> c96ba88 (feat: add plan selection to user registration and navigation links)
                 setError('');
               }}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
@@ -148,7 +193,10 @@ export const LoginPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <button
                       type="button"
-                      onClick={() => setAccountType('personal')}
+                      onClick={() => {
+                        setAccountType('personal');
+                        if (selectedPlan?.segment !== 'personal') setPlanSlug('');
+                      }}
                       className={`text-left p-3 rounded-xl border-2 transition-all ${
                         accountType === 'personal'
                           ? 'border-brand-600 bg-brand-50/60 shadow-xs'
@@ -166,7 +214,10 @@ export const LoginPage: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => setAccountType('company')}
+                      onClick={() => {
+                        setAccountType('company');
+                        if (selectedPlan?.segment !== 'company') setPlanSlug('');
+                      }}
                       className={`text-left p-3 rounded-xl border-2 transition-all ${
                         accountType === 'company'
                           ? 'border-indigo-600 bg-indigo-50/60 shadow-xs'
@@ -184,6 +235,60 @@ export const LoginPage: React.FC = () => {
                       </p>
                     </button>
                   </div>
+                </div>
+
+                <div>
+                  <label htmlFor="plan" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Escolha seu plano
+                  </label>
+                  {isLoadingPlans ? (
+                    <div className="h-11 rounded-xl border border-slate-200 bg-slate-50 animate-pulse" />
+                  ) : isPlansError ? (
+                    <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-800" role="alert">
+                      Não foi possível carregar os planos. Atualize a página para tentar novamente.
+                    </p>
+                  ) : registerablePlans.length === 0 ? (
+                    <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-800" role="alert">
+                      Nenhum plano está disponível para cadastro no momento.
+                    </p>
+                  ) : (
+                    <select
+                      id="plan"
+                      name="plan"
+                      required
+                      value={planSlug}
+                      onChange={(event) => {
+                        const nextPlan = registerablePlans.find((plan) => plan.slug === event.target.value);
+                        setPlanSlug(event.target.value);
+                        if (nextPlan) setAccountType(nextPlan.segment);
+                      }}
+                      className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                    >
+                      <option value="">Selecione um plano</option>
+                      {accountPlans.map((plan) => (
+                        <option key={plan.slug} value={plan.slug}>
+                          {plan.name} — {formatPlanPrice(plan)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {selectedPlan && (
+                    <div className="mt-2 rounded-xl border border-brand-100 bg-brand-50/60 px-3.5 py-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm font-bold text-slate-900">{selectedPlan.name}</span>
+                        <span className="shrink-0 text-sm font-extrabold text-brand-800">{formatPlanPrice(selectedPlan)}</span>
+                      </div>
+                      {selectedPlan.description && (
+                        <p className="mt-1 text-xs leading-relaxed text-slate-600">{selectedPlan.description}</p>
+                      )}
+                    </div>
+                  )}
+                  <Link
+                    to="/planos"
+                    className="mt-2 inline-flex text-xs font-semibold text-brand-700 hover:text-brand-800"
+                  >
+                    Comparar todos os planos e recursos
+                  </Link>
                 </div>
 
                 <div>
@@ -318,7 +423,12 @@ export const LoginPage: React.FC = () => {
               className="w-full"
               size="lg"
               isLoading={isSubmitting}
-              disabled={isRegistering && !isPasswordValid(password, passwordConfirmation)}
+              disabled={isRegistering && (
+                !isPasswordValid(password, passwordConfirmation) ||
+                !selectedPlan ||
+                isLoadingPlans ||
+                isPlansError
+              )}
             >
               {isRegistering ? 'Criar minha conta' : 'Entrar'}
             </Button>

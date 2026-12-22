@@ -290,6 +290,14 @@ export const Header: React.FC = () => {
               </>
             ) : (
               <div className="flex items-center gap-3">
+                <Link
+                  to="/planos"
+                  className={`text-sm font-semibold transition-colors ${
+                    isActive('/planos') ? 'text-brand-700' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Preços
+                </Link>
                 <Link to="/login?mode=login">
                   <Button variant="ghost" size="md">
                     Entrar
@@ -487,6 +495,11 @@ export const Header: React.FC = () => {
             </>
           ) : (
             <div className="pt-2 flex flex-col gap-2">
+              <Link to="/planos" onClick={() => setMobileMenuOpen(false)}>
+                <Button variant="ghost" className="w-full justify-center">
+                  Ver preços e planos
+                </Button>
+              </Link>
               <Link to="/login?mode=login" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="primary" className="w-full justify-center">
                   Entrar

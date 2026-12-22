@@ -319,10 +319,6 @@ export const PlansPage: React.FC = () => {
             <Button variant="secondary" className="w-full" size="sm" disabled>
               Plano em uso
             </Button>
-          ) : isEnterprise ? (
-            <Button variant="outline" className="w-full" size="sm" disabled>
-              Contratação sob consulta
-            </Button>
           ) : (
             <Button
               variant={isCompanyPlan ? 'primary' : 'outline'}
@@ -341,9 +337,11 @@ export const PlansPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <header className="text-center">
-        <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700">
+    <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <header className="relative isolate overflow-hidden rounded-[2rem] border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/80 to-emerald-50/80 px-6 py-10 text-center shadow-sm sm:px-12 sm:py-14">
+        <div className="absolute -right-20 -top-24 -z-10 h-64 w-64 rounded-full bg-brand-200/30 blur-3xl" />
+        <div className="absolute -bottom-28 -left-20 -z-10 h-64 w-64 rounded-full bg-emerald-200/40 blur-3xl" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-white/80 px-3 py-1.5 text-xs font-bold text-indigo-700">
           <Sparkles className="h-4 w-4" />
           PLANOS FOTOQREVENTOS
         </div>
@@ -366,7 +364,7 @@ export const PlansPage: React.FC = () => {
             </h2>
             <p className="mt-1 text-sm text-amber-800">
               {isUsingDefaultCatalog
-                ? 'A conexão com o servidor está indisponível. A seleção de planos será liberada quando a conexão voltar.'
+                ? 'A conexão com o servidor está indisponível. Os valores padrão são apenas referência; confirme o catálogo quando a conexão voltar.'
                 : 'Os valores exibidos podem estar desatualizados. Tente novamente em instantes.'}
             </p>
           </div>
@@ -389,7 +387,7 @@ export const PlansPage: React.FC = () => {
         </div>
       ) : (
         <>
-          <section className="space-y-4">
+          <section className="space-y-5">
             <div className="flex items-start gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
                 <Camera className="h-5 w-5" />
@@ -399,12 +397,12 @@ export const PlansPage: React.FC = () => {
                 <p className="mt-1 text-sm text-slate-500">Compartilhe fotos e crie lembranças com seus convidados.</p>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {displayedPersonalPlans.map(renderPlanCard)}
             </div>
           </section>
 
-          <section className="space-y-4">
+          <section className="space-y-5">
             <div className="flex items-start gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700">
                 <Building2 className="h-5 w-5" />
@@ -414,8 +412,32 @@ export const PlansPage: React.FC = () => {
                 <p className="mt-1 text-sm text-slate-500">Convites, portaria, equipe e ferramentas para organizar vários eventos.</p>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {displayedCompanyPlans.map(renderPlanCard)}
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+            <h2 className="text-xl font-extrabold text-slate-900">Dúvidas sobre os planos?</h2>
+            <div className="mt-5 grid gap-5 md:grid-cols-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">Posso começar grátis?</h3>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">
+                  Sim. O plano Pessoal Grátis inclui um evento ativo e 500 MB de armazenamento.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">Posso trocar de plano depois?</h3>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">
+                  Sim. Você pode comparar e alterar seu plano a qualquer momento pela página de planos da sua conta.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">Qual é a diferença entre pessoal e empresa?</h3>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">
+                  Os planos pessoais atendem comemorações individuais. Os empresariais incluem recursos para equipes e operação de eventos.
+                </p>
+              </div>
             </div>
           </section>
         </>

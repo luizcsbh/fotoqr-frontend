@@ -24,6 +24,9 @@ export const Footer: React.FC = () => {
             <Link to="/login?mode=login" className="hover:text-brand-600 transition-colors">
               Entrar
             </Link>
+            <Link to="/planos" className="hover:text-brand-600 transition-colors">
+              Preços e planos
+            </Link>
             <Link to="/politica-de-cookies" className="hover:text-brand-600 transition-colors">
               Política de Cookies
             </Link>

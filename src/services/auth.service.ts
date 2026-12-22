@@ -7,7 +7,8 @@ export const authService = {
     email: string,
     password: string,
     accountType: AccountType = 'personal',
-    companyName?: string
+    companyName?: string,
+    planSlug?: string
   ): Promise<void> {
     const response = await api.post('/api/auth/register', {
       name,
@@ -15,6 +16,7 @@ export const authService = {
       password,
       accountType,
       ...(companyName?.trim() && { companyName: companyName.trim() }),
+      ...(planSlug && { planSlug }),
     });
     if (response.data?.success !== true || !response.data?.user?.id) {
       throw new Error('O servidor não confirmou a criação da conta.');
