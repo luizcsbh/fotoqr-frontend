@@ -1,6 +1,6 @@
-import React, { FormEvent, useState } from 'react';
+import React, { FormEvent, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, CheckCircle2, FlaskConical, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -10,63 +10,55 @@ import { Button } from '../components/UI/Button';
 import { Card } from '../components/UI/Card';
 import { formatFileSize } from '../components/Upload/PhotoPreview';
 import { useAuth } from '../hooks/useAuth';
-import { BillingConfig, billingService, PaymentMethod, SimulatedPayment } from '../services/billing.service';
+import { BillingConfig, billingService, PaymentMethod, PlanPayment } from '../services/billing.service';
 import { PlanMigrationPreview, planService } from '../services/plan.service';
 import { PlanDefinition } from '../types';
 import { BILLING_FIELD_CLASS, errorMessage, formatCents, PAYMENT_METHOD_LABELS } from '../utils/billing';
 import { EMPTY_CARD, tokenizeTestCard } from '../utils/cardForm';
 
-const METHODS: PaymentMethod[] = ['card', 'pix', 'boleto'];
-const TEST_CUSTOMER = { name: 'Cliente de Teste', document: '529.982.247-25' };
-
 interface CheckoutProps {
   plan: PlanDefinition;
   preview: PlanMigrationPreview;
-  testCards: BillingConfig['cards'];
+  config: BillingConfig;
 }
 
-const Checkout: React.FC<CheckoutProps> = ({ plan, preview, testCards }) => {
+const Checkout: React.FC<CheckoutProps> = ({ plan, preview, config }) => {
   const { refreshUser } = useAuth();
   const queryClient = useQueryClient();
-  const [method, setMethod] = useState<PaymentMethod>('card');
+  const [method, setMethod] = useState<PaymentMethod>(config.methods[0]);
   const [card, setCard] = useState(EMPTY_CARD);
   const [customerName, setCustomerName] = useState('');
   const [customerDocument, setCustomerDocument] = useState('');
-  const [rejectInvoice, setRejectInvoice] = useState(false);
   const [acceptPolicy, setAcceptPolicy] = useState(false);
   const [formError, setFormError] = useState('');
-  const [payment, setPayment] = useState<SimulatedPayment | null>(null);
+  const [payment, setPayment] = useState<PlanPayment | null>(null);
 
-  const handleResult = async (result: SimulatedPayment) => {
-    setPayment(result);
-    void queryClient.invalidateQueries({ queryKey: ['billingPayments'] });
-    if (result.status === 'paid') {
-      await refreshUser();
-      void queryClient.invalidateQueries({ queryKey: ['myPlan'] });
-      void queryClient.invalidateQueries({ queryKey: ['events'] });
-    }
-  };
+  // Pix and boleto are confirmed later: the page follows the payment until it is decided
+  const { data: polledPayment } = useQuery({
+    queryKey: ['billingPayment', payment?.id],
+    queryFn: () => billingService.getPayment(payment!.id),
+    enabled: payment?.status === 'pending',
+    refetchInterval: 3000,
+  });
+  const current = payment?.status === 'pending' && polledPayment ? polledPayment : payment;
+  const isPaid = current?.status === 'paid';
+
+  useEffect(() => {
+    if (!isPaid) return;
+    void refreshUser();
+    void queryClient.invalidateQueries({ queryKey: ['myPlan'] });
+    void queryClient.invalidateQueries({ queryKey: ['events'] });
+  }, [isPaid, refreshUser, queryClient]);
 
   const checkoutMutation = useMutation({
     mutationFn: (cardToken: string | undefined) =>
-      billingService.checkout({
-        planSlug: plan.slug,
-        method,
-        cardToken,
-        customerName,
-        customerDocument,
-        rejectInvoice,
-        acceptPolicy,
-      }),
-    onSuccess: handleResult,
-    onError: (error: unknown) => setFormError(errorMessage(error, 'Não foi possível criar a cobrança simulada.')),
-  });
-
-  const outcomeMutation = useMutation({
-    mutationFn: ({ id, outcome }: { id: number; outcome: 'paid' | 'failed' | 'expired' }) =>
-      billingService.simulateOutcome(id, outcome),
-    onSuccess: handleResult,
-    onError: (error: unknown) => toast.error(errorMessage(error, 'Não foi possível simular o resultado.')),
+      billingService.checkout({ planSlug: plan.slug, method, cardToken, customerName, customerDocument, acceptPolicy }),
+    onSuccess: (result) => {
+      setCard(EMPTY_CARD);
+      setPayment(result);
+      void queryClient.invalidateQueries({ queryKey: ['billingPayments'] });
+    },
+    onError: (error: unknown) => setFormError(errorMessage(error, 'Não foi possível processar o pagamento.')),
   });
 
   const submit = (event: FormEvent) => {
@@ -76,7 +68,7 @@ const Checkout: React.FC<CheckoutProps> = ({ plan, preview, testCards }) => {
       checkoutMutation.mutate(undefined);
       return;
     }
-    const result = tokenizeTestCard(card, testCards);
+    const result = tokenizeTestCard(card, config.testCards);
     if ('error' in result) setFormError(result.error);
     else checkoutMutation.mutate(result.token);
   };
@@ -85,8 +77,8 @@ const Checkout: React.FC<CheckoutProps> = ({ plan, preview, testCards }) => {
     <form className="space-y-6" onSubmit={submit}>
       <fieldset>
         <legend className="font-bold text-slate-900">Forma de pagamento</legend>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {METHODS.map((item) => (
+        <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2">
+          {config.methods.map((item) => (
             <label
               key={item}
               className={`flex h-11 cursor-pointer items-center justify-center rounded-xl border text-sm font-semibold focus-within:ring-2 focus-within:ring-brand-500 ${
@@ -110,7 +102,7 @@ const Checkout: React.FC<CheckoutProps> = ({ plan, preview, testCards }) => {
       </fieldset>
 
       {method === 'card' ? (
-        <CardFields card={card} testCards={testCards} onChange={setCard} />
+        <CardFields card={card} testCards={config.testCards} onChange={setCard} />
       ) : (
         <p className="text-sm text-slate-600">
           O código do {PAYMENT_METHOD_LABELS[method]} aparece depois que você gerar a cobrança.
@@ -139,26 +131,6 @@ const Checkout: React.FC<CheckoutProps> = ({ plan, preview, testCards }) => {
             maxLength={18}
             required
           />
-        </label>
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            setCustomerName(TEST_CUSTOMER.name);
-            setCustomerDocument(TEST_CUSTOMER.document);
-          }}
-        >
-          Preencher com dados fictícios
-        </Button>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-brand-600"
-            checked={rejectInvoice}
-            onChange={(event) => setRejectInvoice(event.target.checked)}
-          />
-          Simular rejeição da nota fiscal
         </label>
       </fieldset>
 
@@ -197,69 +169,63 @@ const Checkout: React.FC<CheckoutProps> = ({ plan, preview, testCards }) => {
     </form>
   );
 
-  const renderPending = (current: SimulatedPayment) => {
-    const simulate = (outcome: 'paid' | 'failed' | 'expired') => outcomeMutation.mutate({ id: current.id, outcome });
-    return (
-      <div className="space-y-4">
-        <h2 className="font-bold text-slate-900">Aguardando pagamento por {PAYMENT_METHOD_LABELS[current.method]}</h2>
-        {current.method === 'pix' && current.paymentCode && <QRCodeSVG value={current.paymentCode} size={168} />}
-        <p className="break-all rounded-xl bg-slate-50 p-3 font-mono text-xs text-slate-600">{current.paymentCode}</p>
-        {current.expiresAt && (
-          <p className="text-sm text-slate-600">Vence em {new Date(current.expiresAt).toLocaleString('pt-BR')}.</p>
-        )}
-        <p className="text-sm font-medium text-slate-700">O que acontece com esta cobrança?</p>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="success" disabled={outcomeMutation.isPending} onClick={() => simulate('paid')}>
-            Simular pagamento
-          </Button>
-          <Button size="sm" variant="secondary" disabled={outcomeMutation.isPending} onClick={() => simulate('failed')}>
-            Simular recusa
-          </Button>
-          <Button size="sm" variant="secondary" disabled={outcomeMutation.isPending} onClick={() => simulate('expired')}>
-            Simular vencimento
-          </Button>
-        </div>
-      </div>
-    );
+  const copyCode = (code: string) => {
+    navigator.clipboard
+      .writeText(code)
+      .then(() => toast.success('Código copiado.'))
+      .catch(() => toast.error('Não foi possível copiar. Selecione o código e copie.'));
   };
 
-  const renderPaid = (current: SimulatedPayment) => (
+  const renderPending = ({ method: usedMethod, paymentCode, expiresAt }: PlanPayment) => (
+    <div className="space-y-4">
+      <h2 className="font-bold text-slate-900">Aguardando pagamento por {PAYMENT_METHOD_LABELS[usedMethod]}</h2>
+      {usedMethod === 'pix' && paymentCode && <QRCodeSVG value={paymentCode} size={168} />}
+      {paymentCode && (
+        <>
+          <p className="break-all rounded-xl bg-slate-50 p-3 font-mono text-xs text-slate-600">{paymentCode}</p>
+          <Button size="sm" variant="secondary" onClick={() => copyCode(paymentCode)}>
+            Copiar código
+          </Button>
+        </>
+      )}
+      {expiresAt && (
+        <p className="text-sm text-slate-600">Vence em {new Date(expiresAt).toLocaleString('pt-BR')}.</p>
+      )}
+      <p className="text-sm text-slate-600">
+        O plano é ativado assim que o pagamento for confirmado. Você pode fechar esta página e acompanhar em{' '}
+        <Link to="/dashboard/cobrancas" className="font-bold text-brand-700 underline underline-offset-2">
+          Pagamentos e notas
+        </Link>
+        .
+      </p>
+    </div>
+  );
+
+  const renderPaid = ({ id, planName }: PlanPayment) => (
     <div className="space-y-4">
       <h2 className="flex items-center gap-2 font-bold text-emerald-700">
         <CheckCircle2 className="h-5 w-5 shrink-0" />
-        Pagamento aprovado. Plano {current.planName} ativado.
+        Pagamento aprovado. Plano {planName} ativado.
       </h2>
-      {current.invoice?.status === 'issued' && (
-        <>
-          <p className="text-sm text-slate-600">
-            Nota simulada nº {current.invoice.id} emitida, código {current.invoice.verificationCode}.
-          </p>
-          <InvoiceDownloads invoiceId={current.invoice.id} />
-        </>
-      )}
-      {current.invoice?.status === 'rejected' && (
-        <p className="text-sm text-amber-800">
-          {current.invoice.rejectionReason} Você pode reemitir em Pagamentos e notas.
-        </p>
-      )}
+      <InvoiceDownloads paymentId={id} />
       <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
         <Link to="/dashboard">
           <Button size="sm">Ir para meus eventos</Button>
         </Link>
         <Link to="/dashboard/cobrancas">
           <Button size="sm" variant="outline">
-            Ver pagamentos e notas
+            Ver pagamentos
           </Button>
         </Link>
       </div>
     </div>
   );
 
-  const renderFailed = (current: SimulatedPayment) => (
+  const renderFailed = ({ failureReason }: PlanPayment) => (
     <div className="space-y-4">
       <h2 className="flex items-center gap-2 font-bold text-red-700">
         <XCircle className="h-5 w-5 shrink-0" />
-        {current.failureReason ?? 'Pagamento não concluído.'}
+        {failureReason ?? 'Pagamento não concluído.'}
       </h2>
       <p className="text-sm text-slate-600">Seu plano não mudou.</p>
       <Button size="sm" onClick={() => setPayment(null)}>
@@ -269,9 +235,9 @@ const Checkout: React.FC<CheckoutProps> = ({ plan, preview, testCards }) => {
   );
 
   const renderStep = () => {
-    if (!payment) return renderForm();
-    if (payment.status === 'pending') return renderPending(payment);
-    return payment.status === 'paid' ? renderPaid(payment) : renderFailed(payment);
+    if (!current) return renderForm();
+    if (current.status === 'pending') return renderPending(current);
+    return current.status === 'paid' ? renderPaid(current) : renderFailed(current);
   };
 
   return (
@@ -298,7 +264,7 @@ export const CheckoutPage: React.FC = () => {
   const configQuery = useQuery({ queryKey: ['billingConfig'], queryFn: billingService.getConfig });
   const plansQuery = useQuery({ queryKey: ['plans'], queryFn: planService.listPlans });
   const plan = plansQuery.data?.find((item) => item.slug === planSlug);
-  const isPayable = configQuery.data?.simulatorEnabled === true && plan !== undefined && plan.priceCents > 0;
+  const isPayable = (configQuery.data?.methods.length ?? 0) > 0 && plan !== undefined && plan.priceCents > 0;
   const previewQuery = useQuery({
     queryKey: ['planPreview', planSlug],
     queryFn: () => planService.previewMigration(planSlug),
@@ -330,7 +296,7 @@ export const CheckoutPage: React.FC = () => {
       );
     }
     // The key starts a clean form when the address changes to another plan
-    return <Checkout key={plan.slug} plan={plan} preview={previewQuery.data} testCards={configQuery.data.cards} />;
+    return <Checkout key={plan.slug} plan={plan} preview={previewQuery.data} config={configQuery.data} />;
   };
 
   return (
@@ -341,10 +307,9 @@ export const CheckoutPage: React.FC = () => {
           Escolher outro plano
         </Link>
         <h1 className="mt-3 text-2xl font-extrabold text-slate-900 sm:text-3xl">Dados de pagamento</h1>
-        {configQuery.data?.simulatorEnabled && (
-          <p className="mt-2 flex items-center gap-2 text-sm text-amber-800">
-            <FlaskConical className="h-4 w-4 shrink-0" />
-            Simulação: nada é cobrado e a nota não tem valor fiscal. Não informe um cartão real.
+        {isPayable && (
+          <p className="mt-2 text-sm text-slate-600">
+            Pagamento em ambiente de teste: nada é cobrado. Não informe um cartão real.
           </p>
         )}
       </header>

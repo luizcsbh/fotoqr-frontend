@@ -162,12 +162,12 @@ export const PlansPage: React.FC = () => {
     enabled: isAuthenticated,
   });
 
-  // Simulated payments (development only): paid plans go through a fictitious checkout
+  // With a payment gateway, paid plans go through the payment page
   const { data: billingConfig } = useQuery({
     queryKey: ['billingConfig'],
     queryFn: billingService.getConfig,
   });
-  const isSimulatorEnabled = billingConfig?.simulatorEnabled === true;
+  const isPaymentEnabled = (billingConfig?.methods.length ?? 0) > 0;
 
   const isOwner = myPlan?.organization?.memberRole === 'owner';
 
@@ -233,7 +233,7 @@ export const PlansPage: React.FC = () => {
     const isCurrent = myPlan?.plan?.slug === plan.slug;
     const isCompanyPlan = plan.segment === 'company';
     const isEnterprise = plan.slug === 'company_enterprise';
-    const requiresPayment = isSimulatorEnabled && plan.priceCents > 0;
+    const requiresPayment = isPaymentEnabled && plan.priceCents > 0;
     const isTrial = isCurrent && myPlan?.subscription?.status === 'trialing';
 
     return (
@@ -351,9 +351,9 @@ export const PlansPage: React.FC = () => {
         <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-600">
           Compare armazenamento, eventos ativos, equipe e recursos para escolher o plano ideal para sua festa ou empresa.
         </p>
-        {isSimulatorEnabled && (
+        {isPaymentEnabled && isAuthenticated && (
           <Link to="/dashboard/cobrancas" className="mt-3 inline-block text-sm font-bold text-brand-700 underline underline-offset-2">
-            Ver pagamentos e notas (simulação)
+            Ver pagamentos e notas
           </Link>
         )}
       </header>

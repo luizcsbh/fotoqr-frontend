@@ -1,20 +1,9 @@
 import { api } from './api';
 
 export type PaymentMethod = 'pix' | 'card' | 'boleto';
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'expired' | 'canceled' | 'refunded';
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'expired' | 'canceled';
 
-export interface SimulatedInvoice {
-  id: number;
-  status: 'issued' | 'rejected' | 'canceled';
-  verificationCode: string | null;
-  rejectionReason: string | null;
-  customerName: string;
-  customerDocument: string;
-  issAmountCents: number;
-  issuedAt: string | null;
-}
-
-export interface SimulatedPayment {
+export interface PlanPayment {
   id: number;
   planSlug: string;
   planName: string;
@@ -26,12 +15,13 @@ export interface SimulatedPayment {
   cardLast4: string | null;
   expiresAt: string | null;
   createdAt: string;
-  invoice: SimulatedInvoice | null;
+  hasInvoice: boolean;
 }
 
 export interface BillingConfig {
-  simulatorEnabled: boolean;
-  cards: Array<{ token: string; label: string; number: string }>;
+  /** Empty while there is no payment gateway: plans are then chosen without payment. */
+  methods: PaymentMethod[];
+  testCards: Array<{ token: string; label: string; number: string }>;
 }
 
 export interface CheckoutInput {
@@ -40,7 +30,6 @@ export interface CheckoutInput {
   cardToken?: string;
   customerName: string;
   customerDocument: string;
-  rejectInvoice: boolean;
   acceptPolicy: boolean;
 }
 
@@ -50,36 +39,27 @@ export const billingService = {
     return response.data.data;
   },
 
-  async listPayments(): Promise<SimulatedPayment[]> {
+  async listPayments(): Promise<PlanPayment[]> {
     const response = await api.get('/api/billing/payments');
     return response.data.data;
   },
 
-  async checkout(input: CheckoutInput): Promise<SimulatedPayment> {
+  async getPayment(paymentId: number): Promise<PlanPayment> {
+    const response = await api.get(`/api/billing/payments/${paymentId}`);
+    return response.data.data;
+  },
+
+  async checkout(input: CheckoutInput): Promise<PlanPayment> {
     const response = await api.post('/api/billing/checkout', input);
     return response.data.data;
   },
 
-  async simulateOutcome(paymentId: number, outcome: 'paid' | 'failed' | 'expired'): Promise<SimulatedPayment> {
-    const response = await api.post(`/api/billing/payments/${paymentId}/simulate`, { outcome });
-    return response.data.data;
-  },
-
-  async refund(paymentId: number): Promise<SimulatedPayment> {
-    const response = await api.post(`/api/billing/payments/${paymentId}/refund`);
-    return response.data.data;
-  },
-
-  async reissueInvoice(invoiceId: number): Promise<void> {
-    await api.post(`/api/billing/invoices/${invoiceId}/reissue`);
-  },
-
-  async downloadInvoice(invoiceId: number, format: 'pdf' | 'xml'): Promise<void> {
-    const response = await api.get(`/api/billing/invoices/${invoiceId}/${format}`, { responseType: 'blob' });
+  async downloadInvoice(paymentId: number, format: 'pdf' | 'xml'): Promise<void> {
+    const response = await api.get(`/api/billing/payments/${paymentId}/invoice.${format}`, { responseType: 'blob' });
     const url = URL.createObjectURL(response.data);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `nota-simulada-${invoiceId}.${format}`;
+    link.download = `nota-de-teste-${paymentId}.${format}`;
     link.click();
     URL.revokeObjectURL(url);
   },

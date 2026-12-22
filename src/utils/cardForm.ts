@@ -31,7 +31,7 @@ function isExpiryValid(expiry: string): boolean {
  */
 export function tokenizeTestCard(
   card: CardForm,
-  testCards: BillingConfig['cards']
+  testCards: BillingConfig['testCards']
 ): { token: string } | { error: string } {
   const testCard = testCards.find((item) => item.number === card.number.replace(/\D/g, ''));
   if (!testCard) return { error: 'Use um dos cartões de teste. Não informe um cartão real.' };
