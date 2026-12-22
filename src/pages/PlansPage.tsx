@@ -14,7 +14,9 @@ import {
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { billingService } from '../services/billing.service';
 import { PlanMigrationPreview, planService } from '../services/plan.service';
+import { CheckoutModal } from '../components/Billing/CheckoutModal';
 import { formatFileSize } from '../components/Upload/PhotoPreview';
 import { Button } from '../components/UI/Button';
 import { Modal } from '../components/UI/Modal';
@@ -143,6 +145,7 @@ export const PlansPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [migrationPreview, setMigrationPreview] = useState<PlanMigrationPreview | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const [checkoutPlan, setCheckoutPlan] = useState<PlanDefinition | null>(null);
 
   const {
     data: plans = [],
@@ -159,6 +162,14 @@ export const PlansPage: React.FC = () => {
     queryFn: () => planService.getMyPlan(),
     enabled: isAuthenticated,
   });
+
+  // Simulated payments (development only): paid plans go through a fictitious checkout
+  const { data: billingConfig } = useQuery({
+    queryKey: ['billingConfig'],
+    queryFn: billingService.getConfig,
+    enabled: isAuthenticated,
+  });
+  const isSimulatorEnabled = billingConfig?.simulatorEnabled === true;
 
   const isOwner = myPlan?.organization?.memberRole === 'owner';
 
@@ -201,6 +212,10 @@ export const PlansPage: React.FC = () => {
       setIsLoadingPreview(false);
     }
   };
+
+  const planToPay = isSimulatorEnabled
+    ? plans.find((plan) => plan.slug === migrationPreview?.toPlan.slug && plan.priceCents > 0)
+    : undefined;
 
   const displayedPlans = isPlansError && plans.length === 0 ? defaultPlanCatalog : plans;
   const displayedPersonalPlans = displayedPlans.filter((p) => p.segment === 'personal');
@@ -334,6 +349,11 @@ export const PlansPage: React.FC = () => {
         <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-600">
           Compare armazenamento, eventos ativos, equipe e recursos para escolher o plano ideal para sua festa ou empresa.
         </p>
+        {isSimulatorEnabled && (
+          <Link to="/dashboard/cobrancas" className="mt-3 inline-block text-sm font-bold text-brand-700 underline underline-offset-2">
+            Ver pagamentos e notas (simulação)
+          </Link>
+        )}
       </header>
 
       {isPlansError && (
@@ -427,13 +447,18 @@ export const PlansPage: React.FC = () => {
               isLoading={selectPlanMutation.isPending}
               onClick={() => {
                 if (!migrationPreview) return;
+                if (planToPay) {
+                  setMigrationPreview(null);
+                  setCheckoutPlan(planToPay);
+                  return;
+                }
                 selectPlanMutation.mutate({
                   slug: migrationPreview.toPlan.slug,
                   acceptPolicy: true,
                 });
               }}
             >
-              Confirmar Migração
+              {planToPay ? 'Ir para o pagamento' : 'Confirmar Migração'}
             </Button>
           </>
         }
@@ -496,6 +521,10 @@ export const PlansPage: React.FC = () => {
           </div>
         )}
       </Modal>
+
+      {checkoutPlan && billingConfig && (
+        <CheckoutModal plan={checkoutPlan} cards={billingConfig.cards} onClose={() => setCheckoutPlan(null)} />
+      )}
     </div>
   );
 };
