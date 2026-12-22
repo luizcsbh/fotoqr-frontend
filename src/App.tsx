@@ -29,6 +29,7 @@ import { StaffAccessPage } from './pages/StaffAccessPage';
 import { TableCardPage } from './pages/TableCardPage';
 import { CookiePolicyPage } from './pages/CookiePolicyPage';
 import { PlansPage } from './pages/PlansPage';
+import { BillingPage } from './pages/BillingPage';
 import { CompanyTeamPage } from './pages/CompanyTeamPage';
 import { AdminAuditPage } from './pages/AdminAuditPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
@@ -120,6 +121,14 @@ export const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <CompanyTeamPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/cobrancas"
+          element={
+            <ProtectedRoute>
+              <BillingPage />
             </ProtectedRoute>
           }
         />
