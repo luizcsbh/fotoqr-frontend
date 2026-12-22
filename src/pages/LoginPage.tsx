@@ -112,7 +112,8 @@ export const LoginPage: React.FC = () => {
               role="tab"
               aria-selected={isRegistering}
               onClick={() => {
-                setSearchParams({ mode: 'register' });
+                // Keep the page to return to after signing in (e.g. the payment of the chosen plan)
+                setSearchParams({ mode: 'register' }, { state: location.state });
                 setError('');
               }}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
@@ -126,7 +127,7 @@ export const LoginPage: React.FC = () => {
               role="tab"
               aria-selected={!isRegistering}
               onClick={() => {
-                setSearchParams({ mode: 'login' });
+                setSearchParams({ mode: 'login' }, { state: location.state });
                 setError('');
               }}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
