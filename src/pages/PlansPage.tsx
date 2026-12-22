@@ -12,11 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { billingService } from '../services/billing.service';
 import { PlanMigrationPreview, planService } from '../services/plan.service';
-import { CheckoutModal } from '../components/Billing/CheckoutModal';
 import { formatFileSize } from '../components/Upload/PhotoPreview';
 import { Button } from '../components/UI/Button';
 import { Modal } from '../components/UI/Modal';
@@ -143,9 +142,9 @@ const defaultPlanCatalog: PlanDefinition[] = [
 export const PlansPage: React.FC = () => {
   const { isAuthenticated, refreshUser } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [migrationPreview, setMigrationPreview] = useState<PlanMigrationPreview | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
-  const [checkoutPlan, setCheckoutPlan] = useState<PlanDefinition | null>(null);
 
   const {
     data: plans = [],
@@ -167,7 +166,6 @@ export const PlansPage: React.FC = () => {
   const { data: billingConfig } = useQuery({
     queryKey: ['billingConfig'],
     queryFn: billingService.getConfig,
-    enabled: isAuthenticated,
   });
   const isSimulatorEnabled = billingConfig?.simulatorEnabled === true;
 
@@ -213,9 +211,7 @@ export const PlansPage: React.FC = () => {
     }
   };
 
-  const planToPay = isSimulatorEnabled
-    ? plans.find((plan) => plan.slug === migrationPreview?.toPlan.slug && plan.priceCents > 0)
-    : undefined;
+  const checkoutPath = (plan: PlanDefinition) => `/planos/${plan.slug}/pagamento`;
 
   const displayedPlans = isPlansError && plans.length === 0 ? defaultPlanCatalog : plans;
   const displayedPersonalPlans = displayedPlans.filter((p) => p.segment === 'personal');
@@ -237,6 +233,8 @@ export const PlansPage: React.FC = () => {
     const isCurrent = myPlan?.plan?.slug === plan.slug;
     const isCompanyPlan = plan.segment === 'company';
     const isEnterprise = plan.slug === 'company_enterprise';
+    const requiresPayment = isSimulatorEnabled && plan.priceCents > 0;
+    const isTrial = isCurrent && myPlan?.subscription?.status === 'trialing';
 
     return (
       <div
@@ -308,12 +306,16 @@ export const PlansPage: React.FC = () => {
 
         <div className="mt-6 pt-4 border-t border-slate-100">
           {!isAuthenticated ? (
-            <Link to={`/login?mode=register`} className="block">
+            <Link
+              to={`/login?mode=register${isCompanyPlan ? '&type=company' : ''}`}
+              state={requiresPayment ? { from: { pathname: checkoutPath(plan) } } : undefined}
+              className="block"
+            >
               <Button variant={isCompanyPlan ? 'primary' : 'outline'} className="w-full" size="sm">
-                Criar conta
+                {requiresPayment ? 'Contratar este plano' : 'Criar conta'}
               </Button>
             </Link>
-          ) : isCurrent ? (
+          ) : isCurrent && !(isTrial && requiresPayment) ? (
             <Button variant="secondary" className="w-full" size="sm" disabled>
               Plano em uso
             </Button>
@@ -328,9 +330,9 @@ export const PlansPage: React.FC = () => {
               size="sm"
               disabled={!isOwner || isLoadingPreview || isPlansError}
               isLoading={isLoadingPreview}
-              onClick={() => handleChoosePlan(plan.slug)}
+              onClick={() => (requiresPayment ? navigate(checkoutPath(plan)) : handleChoosePlan(plan.slug))}
             >
-              {isPlansError ? 'Indisponível no momento' : isOwner ? 'Escolher este plano' : 'Somente proprietário'}
+              {isPlansError ? 'Indisponível no momento' : !isOwner ? 'Somente proprietário' : isTrial ? 'Contratar este plano' : 'Escolher este plano'}
             </Button>
           )}
         </div>
@@ -447,18 +449,13 @@ export const PlansPage: React.FC = () => {
               isLoading={selectPlanMutation.isPending}
               onClick={() => {
                 if (!migrationPreview) return;
-                if (planToPay) {
-                  setMigrationPreview(null);
-                  setCheckoutPlan(planToPay);
-                  return;
-                }
                 selectPlanMutation.mutate({
                   slug: migrationPreview.toPlan.slug,
                   acceptPolicy: true,
                 });
               }}
             >
-              {planToPay ? 'Ir para o pagamento' : 'Confirmar Migração'}
+              Confirmar Migração
             </Button>
           </>
         }
@@ -521,10 +518,6 @@ export const PlansPage: React.FC = () => {
           </div>
         )}
       </Modal>
-
-      {checkoutPlan && billingConfig && (
-        <CheckoutModal plan={checkoutPlan} cards={billingConfig.cards} onClose={() => setCheckoutPlan(null)} />
-      )}
     </div>
   );
 };

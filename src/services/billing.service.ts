@@ -31,7 +31,7 @@ export interface SimulatedPayment {
 
 export interface BillingConfig {
   simulatorEnabled: boolean;
-  cards: Array<{ token: string; label: string; last4: string }>;
+  cards: Array<{ token: string; label: string; number: string }>;
 }
 
 export interface CheckoutInput {
