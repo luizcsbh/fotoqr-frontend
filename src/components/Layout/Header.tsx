@@ -4,6 +4,7 @@ import { QrCode, Camera, LogOut, Menu, X, PlusCircle, LayoutDashboard, ShieldChe
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
+import { AvatarMenu } from './AvatarMenu';
 import { Button } from '../UI/Button';
 import { isSuperAdmin } from '../../utils/roles';
 import { notificationQueryKey, notificationService } from '../../services/notification.service';
@@ -143,18 +144,6 @@ export const Header: React.FC = () => {
                   </Link>
                 )}
 
-                <Link
-                  to="/conta"
-                  className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                    isActive('/conta')
-                      ? 'bg-brand-50 text-brand-700'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                  }`}
-                >
-                  <UserIcon className="w-4 h-4" />
-                  <span>Minha conta</span>
-                </Link>
-
                 {showCompanyTeam && (
                   <Link
                     to="/dashboard/equipe"
@@ -168,18 +157,6 @@ export const Header: React.FC = () => {
                     <span>Equipe</span>
                   </Link>
                 )}
-
-                <Link
-                  to="/planos"
-                  className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                    isActive('/planos')
-                      ? 'bg-indigo-50 text-indigo-700'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                  }`}
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Planos</span>
-                </Link>
 
                 <div className="relative">
                   <button
@@ -258,20 +235,7 @@ export const Header: React.FC = () => {
 
                 {/* User menu */}
                 <div className="flex items-center gap-1">
-                  <div className="rounded-full" title={user?.name || user?.email}>
-                    {avatarUrl ? (
-                      <img
-                        src={avatarUrl}
-                        alt={user?.name || 'Avatar'}
-                        className="w-7 h-7 rounded-full object-cover border border-brand-500/30"
-                        onError={() => setAvatarLoadError(true)}
-                      />
-                    ) : (
-                      <div className="w-7 h-7 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">
-                        {user?.name ? user.name.charAt(0).toUpperCase() : <UserIcon className="w-3.5 h-3.5" />}
-                      </div>
-                    )}
-                  </div>
+                  <AvatarMenu user={user} avatarUrl={avatarUrl} onAvatarError={() => setAvatarLoadError(true)} />
 
                   <Button
                     variant="ghost"
@@ -352,6 +316,32 @@ export const Header: React.FC = () => {
               </div>
 
               <Link
+                to="/conta"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
+                  location.pathname.startsWith('/conta')
+                    ? 'bg-brand-50 text-brand-700'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <UserIcon className="w-5 h-5" />
+                Conta
+              </Link>
+
+              <Link
+                to="/planos"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
+                  isActive('/planos')
+                    ? 'bg-indigo-50 text-indigo-700'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <Sparkles className="w-5 h-5" />
+                Planos
+              </Link>
+
+              <Link
                 to="/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
@@ -421,19 +411,6 @@ export const Header: React.FC = () => {
                 </>
               )}
 
-              <Link
-                to="/conta"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
-                  isActive('/conta')
-                    ? 'bg-brand-50 text-brand-700'
-                    : 'text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <UserIcon className="w-5 h-5" />
-                Minha conta
-              </Link>
-
               {showCompanyTeam && (
                 <Link
                   to="/dashboard/equipe"
@@ -448,19 +425,6 @@ export const Header: React.FC = () => {
                   Equipe da empresa
                 </Link>
               )}
-
-              <Link
-                to="/planos"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
-                  isActive('/planos')
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Sparkles className="w-5 h-5" />
-                Planos
-              </Link>
 
               <Link
                 to="/notificacoes"
