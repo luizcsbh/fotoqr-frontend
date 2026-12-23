@@ -9,6 +9,7 @@ import { Modal } from '../components/UI/Modal';
 import { Button } from '../components/UI/Button';
 import { EmptyState } from '../components/UI/EmptyState';
 import { CreateEventData } from '../types';
+import { dueLabel } from '../utils/billing';
 import toast from 'react-hot-toast';
 import { AdSenseAd, adSlots } from '../components/AdSenseAd';
 import { useAuth } from '../hooks/useAuth';
@@ -18,6 +19,7 @@ export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, refreshUser } = useAuth();
   const isSuperAdmin = user?.role === 'super_admin' || user?.role === 'platform_admin';
+  const due = dueLabel(user?.subscription);
   const usage = user?.usage;
   const plan = user?.plan;
   const canUseManualPhotoReview = Boolean(plan?.features?.manualPhotoReview);
@@ -150,9 +152,9 @@ export const DashboardPage: React.FC = () => {
                   >
                     {isCompany ? 'Empresa de Eventos' : 'Uso Pessoal'} · {plan.name}
                   </span>
-                  {user?.subscription?.status === 'trialing' && (
+                  {due && (
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                      Teste 14 dias
+                      {due}
                     </span>
                   )}
                 </div>

@@ -18,3 +18,19 @@ export const BILLING_FIELD_CLASS =
 
 export const formatDay = (date: string): string =>
   new Date(date).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+
+/** Calendar days from today to the date, in Brazil: "hoje", "amanhã" or "em 12 dias". */
+export const daysLeftLabel = (date: string): string => {
+  const day = (value: Date) => Date.parse(value.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }));
+  const days = Math.round((day(new Date(date)) - day(new Date())) / (24 * 60 * 60 * 1000));
+  if (days <= 0) return 'hoje';
+  return days === 1 ? 'amanhã' : `em ${days} dias`;
+};
+
+/** Short due date for the plan card and the dashboard. Null when nothing is due. */
+export const dueLabel = (subscription?: { status: string; currentPeriodEnd: string | null }): string | null => {
+  if (!subscription?.currentPeriodEnd) return null;
+  const day = formatDay(subscription.currentPeriodEnd);
+  if (subscription.status === 'past_due') return `Venceu em ${day}`;
+  return subscription.status === 'trialing' ? `Teste até ${day}` : `Fatura vence em ${day}`;
+};

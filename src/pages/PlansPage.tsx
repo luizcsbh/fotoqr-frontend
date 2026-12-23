@@ -21,6 +21,7 @@ import { PlanTermNotice } from '../components/Billing/PlanTermNotice';
 import { Button } from '../components/UI/Button';
 import { Modal } from '../components/UI/Modal';
 import { PlanDefinition } from '../types';
+import { dueLabel } from '../utils/billing';
 
 const MB = 1024 * 1024;
 const GB = 1024 * MB;
@@ -166,6 +167,7 @@ export const PlansPage: React.FC = () => {
   });
   const isPaymentEnabled = (billingConfig?.methods.length ?? 0) > 0;
 
+  const due = dueLabel(myPlan?.subscription);
   const isOwner = myPlan?.organization?.memberRole === 'owner';
 
   const selectPlanMutation = useMutation({
@@ -233,6 +235,8 @@ export const PlansPage: React.FC = () => {
     const requiresPayment = isPaymentEnabled && plan.priceCents > 0;
     const isUnavailable = !isPaymentEnabled && plan.priceCents > 0;
     const isTrial = isCurrent && myPlan?.subscription?.status === 'trialing';
+    // Once the term is over the plan in use is the free one, but the bill is of the plan subscribed to
+    const isSubscribed = myPlan?.subscription?.planSlug === plan.slug;
     const isRenewable = isCurrent && myPlan?.subscription?.renewable === true;
 
     return (
@@ -263,6 +267,7 @@ export const PlansPage: React.FC = () => {
           </div>
 
           <h3 className="text-lg font-extrabold text-slate-900">{plan.name}</h3>
+          {isSubscribed && due && <p className="mt-1 text-xs font-bold text-slate-700">{due}</p>}
           {plan.description && (
             <p className="text-xs text-slate-500 mt-2 leading-relaxed">{plan.description}</p>
           )}
