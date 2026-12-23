@@ -5,6 +5,8 @@ import { getPasswordRules } from '../../utils/passwordRules';
 interface PasswordRequirementsProps {
   password: string;
   confirmation: string;
+  /** Name and e-mail of the account, which the password must not be based on. */
+  personal?: string[];
   id?: string;
   className?: string;
 }
@@ -17,14 +19,15 @@ interface PasswordRequirementsProps {
 export const PasswordRequirements: React.FC<PasswordRequirementsProps> = ({
   password,
   confirmation,
+  personal,
   id,
   className = '',
 }) => {
-  const rules = getPasswordRules(password, confirmation).filter((rule) => rule.id !== 'match');
+  const rules = getPasswordRules(password, confirmation, personal).filter((rule) => rule.id !== 'match');
 
   return (
     <div id={id} className={`rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 ${className}`}>
-      <p className="mb-2 text-xs font-semibold text-slate-700">A senha deve ter:</p>
+      <p className="mb-2 text-xs font-semibold text-slate-700">Requisitos da senha:</p>
       <ul className="space-y-1.5" aria-live="polite">
         {rules.map((rule) => (
           <li

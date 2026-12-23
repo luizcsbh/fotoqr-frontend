@@ -1,4 +1,4 @@
-import React, { FormEvent, useEffect, useState } from 'react';
+import React, { FormEvent, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -12,11 +12,14 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/auth.service';
+import { billingService } from '../services/billing.service';
 import { planService } from '../services/plan.service';
+import { twoFactorService } from '../services/twoFactor.service';
 import { AccountType, PlanDefinition } from '../types';
 import { Card } from '../components/UI/Card';
 import { Button } from '../components/UI/Button';
 import { PasswordInput } from '../components/UI/PasswordInput';
+import { CodeInput } from '../components/Security/CodeInput';
 import { PasswordMatchHint, PasswordRequirements } from '../components/UI/PasswordRequirements';
 import { isPasswordValid } from '../utils/passwordRules';
 
@@ -45,30 +48,40 @@ export const LoginPage: React.FC = () => {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const isRegistering = searchParams.get('mode') === 'register';
+  const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname || '/dashboard';
+  // Set by the sign-up, which may lead to the payment instead of the page that asked for the login
+  const destination = useRef<string | null>(null);
   const requestedPlanSlug = searchParams.get('plan') ?? '';
   const [name, setName] = useState('');
-<<<<<<< HEAD
   // Links de cadastro podem chegar com ?type=company (ex.: "Sou empresa de eventos" na página inicial)
   const [accountType, setAccountType] = useState<AccountType>(() =>
     searchParams.get('type') === 'company' ? 'company' : 'personal'
   );
-=======
-  const [accountType, setAccountType] = useState<AccountType>('personal');
   const [planSlug, setPlanSlug] = useState(requestedPlanSlug);
->>>>>>> c96ba88 (feat: add plan selection to user registration and navigation links)
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Second step, for accounts with two-step verification
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const { data: plans, isLoading: isLoadingPlans, isError: isPlansError } = useQuery({
     queryKey: ['plans'],
     queryFn: () => planService.listPlans(),
     enabled: isRegistering,
   });
+  const { data: billingConfig, isLoading: isLoadingBilling } = useQuery({
+    queryKey: ['billingConfig'],
+    queryFn: billingService.getConfig,
+    enabled: isRegistering,
+  });
+  const isPaymentEnabled = (billingConfig?.methods.length ?? 0) > 0;
   const registerablePlans = (plans ?? []).filter((plan) => plan.slug !== 'company_enterprise');
   const selectedPlan = registerablePlans.find((plan) => plan.slug === planSlug);
+  const isPaidPlan = (selectedPlan?.priceCents ?? 0) > 0;
   const accountPlans = registerablePlans.filter((plan) => plan.segment === accountType);
 
   useEffect(() => {
@@ -79,16 +92,44 @@ export const LoginPage: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname || '/dashboard';
-      navigate(from, { replace: true });
+      navigate(destination.current ?? from, { replace: true });
     }
-  }, [isAuthenticated, navigate, location]);
+  }, [isAuthenticated, navigate, from]);
+
+  const enterApp = async () => {
+    await refreshUser();
+    navigate(destination.current ?? from, { replace: true });
+  };
+
+  const leaveSecondStep = () => {
+    setChallengeToken(null);
+    setCode('');
+    setUseRecoveryCode(false);
+  };
+
+  const handleCodeSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!challengeToken) return;
+    setError('');
+    setIsSubmitting(true);
+    try {
+      await twoFactorService.completeLogin(challengeToken, code);
+      await enterApp();
+    } catch (submitError) {
+      setError(getErrorMessage(submitError));
+      setCode('');
+      // The first step expired or was cancelled: ask for the password again
+      if ((submitError as { status?: number }).status === 401) leaveSecondStep();
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
 
-    if (isRegistering && !isPasswordValid(password, passwordConfirmation)) {
+    if (isRegistering && !isPasswordValid(password, passwordConfirmation, [name, email])) {
       setError('A senha ainda não atende a todos os requisitos.');
       return;
     }
@@ -100,13 +141,19 @@ export const LoginPage: React.FC = () => {
           setError('Escolha um plano para continuar.');
           return;
         }
-        await authService.register(name, email, password, accountType, companyName, planSlug);
+        // A paid plan is only activated by its payment: the account starts on the initial plan
+        await authService.register(name, email, password, accountType, companyName, isPaidPlan ? undefined : planSlug);
+        if (isPaidPlan && isPaymentEnabled) destination.current = `/planos/${planSlug}/pagamento`;
+        else if (from.endsWith('/pagamento')) destination.current = '/dashboard';
       } else {
-        await authService.login(email, password);
+        const challenge = await authService.login(email, password);
+        if (challenge) {
+          setChallengeToken(challenge);
+          setPassword('');
+          return;
+        }
       }
-      await refreshUser();
-      const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname || '/dashboard';
-      navigate(from, { replace: true });
+      await enterApp();
     } catch (submitError) {
       setError(getErrorMessage(submitError));
     } finally {
@@ -134,27 +181,74 @@ export const LoginPage: React.FC = () => {
               </div>
             </div>
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              {isRegistering ? 'Crie sua conta' : 'Bem-vindo de volta'}
+              {challengeToken ? 'Confirme que é você' : isRegistering ? 'Crie sua conta' : 'Bem-vindo de volta'}
             </h1>
             <p className="mt-2 text-sm text-slate-500 leading-relaxed">
-              {isRegistering
+              {challengeToken
+                ? useRecoveryCode
+                  ? 'Digite um dos códigos de recuperação que você guardou.'
+                  : 'Digite o código de 6 dígitos do seu aplicativo autenticador.'
+                : isRegistering
                 ? 'Cadastre-se para criar álbuns e compartilhar as fotos dos seus eventos.'
                 : 'Entre para acessar seus eventos e álbuns.'}
             </p>
           </div>
 
+          {challengeToken && (
+            <form onSubmit={handleCodeSubmit} className="space-y-4">
+              <CodeInput
+                key={useRecoveryCode ? 'recovery' : 'app'}
+                id="login-code"
+                label={useRecoveryCode ? 'Código de recuperação' : 'Código de verificação'}
+                value={code}
+                onChange={setCode}
+                allowRecoveryCode={useRecoveryCode}
+                autoFocus
+              />
+              {error && (
+                <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700" role="alert">
+                  {error}
+                </p>
+              )}
+              <Button type="submit" className="w-full" size="lg" isLoading={isSubmitting}>
+                Entrar
+              </Button>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUseRecoveryCode((value) => !value);
+                    setCode('');
+                    setError('');
+                  }}
+                  className="text-brand-600 hover:text-brand-800 transition-colors"
+                >
+                  {useRecoveryCode ? 'Usar o aplicativo autenticador' : 'Perdi o celular: usar código de recuperação'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    leaveSecondStep();
+                    setError('');
+                  }}
+                  className="text-slate-500 hover:text-slate-800 transition-colors"
+                >
+                  Voltar
+                </button>
+              </div>
+            </form>
+          )}
+
+          {!challengeToken && (
+          <>
           <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 mb-6" role="tablist" aria-label="Acesso à conta">
             <button
               type="button"
               role="tab"
               aria-selected={isRegistering}
               onClick={() => {
-<<<<<<< HEAD
-                // Keep the page to return to after signing in (e.g. the payment of the chosen plan)
-                setSearchParams({ mode: 'register' }, { state: location.state });
-=======
-                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'register' });
->>>>>>> c96ba88 (feat: add plan selection to user registration and navigation links)
+                // Keep the chosen plan and the page to return to after signing in (e.g. its payment)
+                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'register' }, { state: location.state });
                 setError('');
               }}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
@@ -168,11 +262,7 @@ export const LoginPage: React.FC = () => {
               role="tab"
               aria-selected={!isRegistering}
               onClick={() => {
-<<<<<<< HEAD
-                setSearchParams({ mode: 'login' }, { state: location.state });
-=======
-                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'login' });
->>>>>>> c96ba88 (feat: add plan selection to user registration and navigation links)
+                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'login' }, { state: location.state });
                 setError('');
               }}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
@@ -281,6 +371,15 @@ export const LoginPage: React.FC = () => {
                       {selectedPlan.description && (
                         <p className="mt-1 text-xs leading-relaxed text-slate-600">{selectedPlan.description}</p>
                       )}
+                      {isPaidPlan && (
+                        <p className="mt-2 border-t border-brand-100 pt-2 text-xs font-medium leading-relaxed text-slate-700">
+                          {isPaymentEnabled ? 'O pagamento é a próxima etapa. Até lá, sua conta fica com ' : 'Sua conta começa com '}
+                          {selectedPlan.segment === 'company'
+                            ? '14 dias de teste do plano Empresa Pro.'
+                            : 'o plano pessoal gratuito.'}
+                          {!isPaymentEnabled && ' Nada é cobrado no cadastro.'}
+                        </p>
+                      )}
                     </div>
                   )}
                   <Link
@@ -378,6 +477,7 @@ export const LoginPage: React.FC = () => {
                   className="mt-2"
                   password={password}
                   confirmation={passwordConfirmation}
+                  personal={[name, email]}
                 />
               )}
             </div>
@@ -424,13 +524,14 @@ export const LoginPage: React.FC = () => {
               size="lg"
               isLoading={isSubmitting}
               disabled={isRegistering && (
-                !isPasswordValid(password, passwordConfirmation) ||
+                !isPasswordValid(password, passwordConfirmation, [name, email]) ||
                 !selectedPlan ||
                 isLoadingPlans ||
+                isLoadingBilling ||
                 isPlansError
               )}
             >
-              {isRegistering ? 'Criar minha conta' : 'Entrar'}
+              {!isRegistering ? 'Entrar' : isPaidPlan && isPaymentEnabled ? 'Criar conta e pagar' : 'Criar minha conta'}
             </Button>
           </form>
 
@@ -443,6 +544,8 @@ export const LoginPage: React.FC = () => {
               Convidados não precisam criar conta. Basta escanear o QR Code do evento para enviar fotos.
             </p>
           </div>
+          </>
+          )}
         </Card>
 
         <p className="mt-4 text-center text-xs text-slate-400">

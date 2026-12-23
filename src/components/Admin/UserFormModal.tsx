@@ -54,7 +54,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({ isOpen, user, isSa
   }, [isOpen, user]);
 
   const wantsPassword = !isEdit || changePassword;
-  const passwordOk = !wantsPassword || isPasswordValid(password, confirmation);
+  const passwordOk = !wantsPassword || isPasswordValid(password, confirmation, [name, email]);
   const detailsOk = name.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const hasChanges =
     !isEdit ||
@@ -183,6 +183,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({ isOpen, user, isSa
                 className="mt-2"
                 password={password}
                 confirmation={confirmation}
+                personal={[name, email]}
               />
             </div>
             <div>

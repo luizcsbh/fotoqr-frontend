@@ -23,11 +23,16 @@ export const authService = {
     }
   },
 
-  async login(email: string, password: string): Promise<void> {
+  /** Returns the challenge of the second step when the account has two-step verification, or null when signed in. */
+  async login(email: string, password: string): Promise<string | null> {
     const response = await api.post('/api/auth/login', { email, password });
+    if (response.data?.twoFactorRequired === true && typeof response.data.challengeToken === 'string') {
+      return response.data.challengeToken;
+    }
     if (response.data?.success !== true || !response.data?.user?.id) {
       throw new Error('O servidor não confirmou o login. Tente novamente.');
     }
+    return null;
   },
 
   async getCurrentUser(): Promise<User | null> {
@@ -64,6 +69,7 @@ export const authService = {
       ...(raw.subscription && { subscription: raw.subscription }),
       ...(raw.usage && { usage: raw.usage }),
       ...(raw.scope && { scope: raw.scope }),
+      ...(raw.twoFactorSetupRequired && { twoFactorSetupRequired: true }),
     };
   },
 

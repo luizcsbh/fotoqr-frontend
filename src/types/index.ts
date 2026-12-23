@@ -84,6 +84,8 @@ export interface User {
    * (the dashboard and the rest of the app are off-limits).
    */
   scope?: { kind: 'dj' | 'reader'; eventId: number; eventUuid: string };
+  /** Super admin without two-step verification: the API refuses everything else until it is on. */
+  twoFactorSetupRequired?: boolean;
 }
 
 export interface Event {

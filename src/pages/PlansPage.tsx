@@ -162,8 +162,8 @@ export const PlansPage: React.FC = () => {
     enabled: isAuthenticated,
   });
 
-  // With a payment gateway, paid plans go through the payment page
-  const { data: billingConfig } = useQuery({
+  // Paid plans go through the payment page; with no payment gateway they cannot be hired on the site
+  const { data: billingConfig, isLoading: isLoadingBilling } = useQuery({
     queryKey: ['billingConfig'],
     queryFn: billingService.getConfig,
   });
@@ -234,6 +234,7 @@ export const PlansPage: React.FC = () => {
     const isCompanyPlan = plan.segment === 'company';
     const isEnterprise = plan.slug === 'company_enterprise';
     const requiresPayment = isPaymentEnabled && plan.priceCents > 0;
+    const isUnavailable = !isPaymentEnabled && plan.priceCents > 0;
     const isTrial = isCurrent && myPlan?.subscription?.status === 'trialing';
 
     return (
@@ -307,7 +308,7 @@ export const PlansPage: React.FC = () => {
         <div className="mt-6 pt-4 border-t border-slate-100">
           {!isAuthenticated ? (
             <Link
-              to={`/login?mode=register${isCompanyPlan ? '&type=company' : ''}`}
+              to={`/login?mode=register${isCompanyPlan ? '&type=company' : ''}${isEnterprise ? '' : `&plan=${plan.slug}`}`}
               state={requiresPayment ? { from: { pathname: checkoutPath(plan) } } : undefined}
               className="block"
             >
@@ -324,11 +325,11 @@ export const PlansPage: React.FC = () => {
               variant={isCompanyPlan ? 'primary' : 'outline'}
               className="w-full"
               size="sm"
-              disabled={!isOwner || isLoadingPreview || isPlansError}
+              disabled={!isOwner || isLoadingPreview || isLoadingBilling || isPlansError || isUnavailable}
               isLoading={isLoadingPreview}
               onClick={() => (requiresPayment ? navigate(checkoutPath(plan)) : handleChoosePlan(plan.slug))}
             >
-              {isPlansError ? 'Indisponível no momento' : !isOwner ? 'Somente proprietário' : isTrial ? 'Contratar este plano' : 'Escolher este plano'}
+              {isPlansError || (isUnavailable && !isLoadingBilling) ? 'Indisponível no momento' : !isOwner ? 'Somente proprietário' : isTrial ? 'Contratar este plano' : 'Escolher este plano'}
             </Button>
           )}
         </div>
@@ -355,6 +356,12 @@ export const PlansPage: React.FC = () => {
           </Link>
         )}
       </header>
+
+      {isAuthenticated && !isLoadingBilling && !isPaymentEnabled && !isPlansError && (
+        <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+          A contratação de planos pagos pelo site ainda não está disponível. Para mudar para um deles, fale com a equipe FotoQR.
+        </p>
+      )}
 
       {isPlansError && (
         <div role="alert" className="flex flex-col items-start gap-4 rounded-3xl border border-amber-200 bg-amber-50 p-6 sm:flex-row sm:items-center sm:justify-between">
@@ -429,7 +436,9 @@ export const PlansPage: React.FC = () => {
               <div>
                 <h3 className="text-sm font-bold text-slate-800">Posso trocar de plano depois?</h3>
                 <p className="mt-1.5 text-sm leading-6 text-slate-600">
-                  Sim. Você pode comparar e alterar seu plano a qualquer momento pela página de planos da sua conta.
+                  {isPaymentEnabled
+                    ? 'Sim. Você pode comparar e alterar seu plano a qualquer momento pela página de planos da sua conta.'
+                    : 'Sim. Por enquanto, a mudança para um plano pago é feita pela equipe FotoQR.'}
                 </p>
               </div>
               <div>

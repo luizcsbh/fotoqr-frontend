@@ -26,7 +26,7 @@ export const ResetPasswordPage: React.FC = () => {
     e.preventDefault();
     setError('');
 
-    if (!isPasswordValid(newPassword, confirmPassword)) {
+    if (!isPasswordValid(newPassword, confirmPassword, [email])) {
       setError('A nova senha ainda não atende a todos os requisitos da lista.');
       return;
     }
@@ -101,6 +101,7 @@ export const ResetPasswordPage: React.FC = () => {
                   className="mt-2"
                   password={newPassword}
                   confirmation={confirmPassword}
+                  personal={[email]}
                 />
               </div>
 
@@ -131,7 +132,7 @@ export const ResetPasswordPage: React.FC = () => {
                 className="w-full"
                 size="lg"
                 isLoading={isSubmitting}
-                disabled={!isPasswordValid(newPassword, confirmPassword)}
+                disabled={!isPasswordValid(newPassword, confirmPassword, [email])}
               >
                 Salvar nova senha
               </Button>

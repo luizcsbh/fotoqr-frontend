@@ -19,7 +19,7 @@ export interface PlanPayment {
 }
 
 export interface BillingConfig {
-  /** Empty while there is no payment gateway: plans are then chosen without payment. */
+  /** Empty while there is no payment gateway: paid plans then cannot be hired on the site. */
   methods: PaymentMethod[];
   testCards: Array<{ token: string; label: string; number: string }>;
 }

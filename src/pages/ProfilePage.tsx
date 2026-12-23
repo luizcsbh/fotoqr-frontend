@@ -4,6 +4,7 @@ import { Button } from '../components/UI/Button';
 import { Card } from '../components/UI/Card';
 import { PasswordInput } from '../components/UI/PasswordInput';
 import { PasswordMatchHint, PasswordRequirements } from '../components/UI/PasswordRequirements';
+import { TwoFactorSettings } from '../components/Security/TwoFactorSettings';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/auth.service';
 import { isPasswordValid } from '../utils/passwordRules';
@@ -109,11 +110,13 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
+  const personal = [user?.name ?? '', user?.email ?? ''];
+
   const handlePasswordSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setPasswordError('');
     setPasswordMessage('');
-    if (!isPasswordValid(newPassword, passwordConfirmation)) {
+    if (!isPasswordValid(newPassword, passwordConfirmation, personal)) {
       setPasswordError('A nova senha ainda não atende a todos os requisitos da lista.');
       return;
     }
@@ -277,6 +280,7 @@ export const ProfilePage: React.FC = () => {
                   className="mt-2"
                   password={newPassword}
                   confirmation={passwordConfirmation}
+                  personal={personal}
                 />
               </div>
               <div>
@@ -296,7 +300,7 @@ export const ProfilePage: React.FC = () => {
               <Button
                 type="submit"
                 isLoading={isSavingPassword}
-                disabled={!currentPassword || !isPasswordValid(newPassword, passwordConfirmation)}
+                disabled={!currentPassword || !isPasswordValid(newPassword, passwordConfirmation, personal)}
                 leftIcon={<KeyRound className="h-4 w-4" />}
               >
                 Atualizar senha
@@ -305,6 +309,8 @@ export const ProfilePage: React.FC = () => {
             {passwordError && <p className="mt-4 text-sm text-red-700" role="alert">{passwordError}</p>}
             {passwordMessage && <p className="mt-4 text-sm text-emerald-700" role="status">{passwordMessage}</p>}
           </Card>
+
+          <TwoFactorSettings />
 
           {(profileError || profileMessage) && (
             <p

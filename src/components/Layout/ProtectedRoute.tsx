@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { LoadingScreen } from './LoadingScreen';
+import { TwoFactorRequired } from '../Security/TwoFactorRequired';
 import { staffConsolePath } from '../../services/staff.service';
 
 interface ProtectedRouteProps {
@@ -27,6 +28,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowS
 
   if (user?.scope && user.scope.kind !== allowStaff) {
     return <Navigate to={staffConsolePath(user.scope)} replace />;
+  }
+
+  if (user?.twoFactorSetupRequired) {
+    return <TwoFactorRequired />;
   }
 
   return <>{children}</>;
