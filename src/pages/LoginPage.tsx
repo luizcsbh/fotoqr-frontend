@@ -43,10 +43,7 @@ export const LoginPage: React.FC = () => {
   const destination = useRef<string | null>(null);
   const requestedPlanSlug = searchParams.get('plan') ?? '';
   const [name, setName] = useState('');
-  // Links de cadastro podem chegar com ?type=company (ex.: "Sou empresa de eventos" na página inicial)
-  const [accountType, setAccountType] = useState<AccountType>(() =>
-    searchParams.get('type') === 'company' ? 'company' : 'personal'
-  );
+  const [accountType, setAccountType] = useState<AccountType>('personal');
   const [planSlug, setPlanSlug] = useState(requestedPlanSlug);
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
@@ -237,8 +234,7 @@ export const LoginPage: React.FC = () => {
               role="tab"
               aria-selected={isRegistering}
               onClick={() => {
-                // Keep the chosen plan and the page to return to after signing in (e.g. its payment)
-                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'register' }, { state: location.state });
+                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'register' });
                 setError('');
               }}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
@@ -252,7 +248,7 @@ export const LoginPage: React.FC = () => {
               role="tab"
               aria-selected={!isRegistering}
               onClick={() => {
-                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'login' }, { state: location.state });
+                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'login' });
                 setError('');
               }}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
