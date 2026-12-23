@@ -1,10 +1,11 @@
 import { api } from './api';
-import { AccountType, AuditLogPage, ManagedUser, ManagedUserPage, ManagedUserRole, PlanDefinition } from '../types';
+import { AccessSummary, AccountType, AuditLogPage, ManagedUser, ManagedUserPage, ManagedUserRole, PlanDefinition } from '../types';
 
 export interface AuditLogQuery {
   page?: number;
   limit?: number;
   action?: string;
+  category?: 'access' | 'alerts';
   search?: string;
   /** ISO date-times */
   from?: string;
@@ -27,6 +28,11 @@ const compact = (params: object) =>
 export const adminService = {
   async getAuditLogs(query: AuditLogQuery): Promise<AuditLogPage> {
     const response = await api.get('/api/admin/audit-logs', { params: compact(query) });
+    return response.data.data;
+  },
+
+  async getAccessSummary(): Promise<AccessSummary> {
+    const response = await api.get('/api/admin/access-summary');
     return response.data.data;
   },
 

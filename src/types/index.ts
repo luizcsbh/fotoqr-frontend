@@ -421,6 +421,13 @@ export interface AuditLogPage {
   actions: string[];
 }
 
+/** Totals of the last 24 hours. */
+export interface AccessSummary {
+  logins: number;
+  refused: number;
+  alerts: number;
+}
+
 export type ManagedUserRole = 'user' | 'dj' | 'reader' | 'super_admin';
 
 /** A platform account as listed in the super admin user management screen. */

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { AlertCircle, ChevronDown, Globe, RefreshCw, ScrollText, Search, User as UserIcon, X } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { AlertCircle, ChevronDown, Globe, RefreshCw, ScrollText, Search, Smartphone, User as UserIcon, X } from 'lucide-react';
 import { adminService } from '../services/admin.service';
 import { AdminHeader } from '../components/Layout/AdminHeader';
 import { Badge, BadgeVariant } from '../components/UI/Badge';
@@ -13,6 +14,14 @@ const ACTION_LABELS: Record<string, string> = {
   AUTH_LOGIN: 'Login',
   AUTH_LOGIN_FAILED: 'Login recusado',
   AUTH_LOGIN_BLOCKED: 'Login de conta desativada',
+  AUTH_LOGOUT: 'Saída',
+  AUTH_RATE_LIMITED: 'Bloqueio por tentativas',
+  ACCESS_DENIED: 'Acesso negado',
+  SECURITY_ALERT: 'Alerta de segurança',
+  STAFF_LINK_ACCESS: 'Entrada por link',
+  STAFF_LINK_FAILED: 'Link inválido',
+  PASSWORD_RESET_REQUEST: 'Pedido de nova senha',
+  DATA_EXPORT: 'Dados baixados',
   AUTH_2FA_FAILED: 'Código de verificação inválido',
   TWO_FACTOR_ENABLE: 'Duas etapas ativada',
   TWO_FACTOR_DISABLE: 'Duas etapas desativada',
@@ -51,13 +60,20 @@ const ACTION_LABELS: Record<string, string> = {
 
 const actionLabel = (action: string) => ACTION_LABELS[action] ?? action;
 
-function actionVariant(action: string): BadgeVariant {
-  if (/DELETE|REMOVE|REVOKE|FAILED|BLOCKED|DEACTIVATE/.test(action)) return 'danger';
+function actionVariant(action: string, level?: unknown): BadgeVariant {
+  if (action === 'SECURITY_ALERT') return level === 'critical' ? 'danger' : level === 'warning' ? 'warning' : 'info';
+  if (/DELETE|REMOVE|REVOKE|FAILED|BLOCKED|DENIED|LIMITED|DEACTIVATE/.test(action)) return 'danger';
   if (/ROLE|PAUSE|PASSWORD/.test(action)) return 'warning';
   if (/CREATE|APPROVE|ACTIVATE|REGISTER|ADD/.test(action)) return 'success';
   if (/UPDATE|LOGIN|SENT|IMPORT|REISSUE/.test(action)) return 'info';
   return 'neutral';
 }
+
+const CATEGORIES = [
+  { value: '', label: 'Tudo' },
+  { value: 'acessos', label: 'Acessos' },
+  { value: 'alertas', label: 'Alertas' },
+] as const;
 
 const dateTimeFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
 
@@ -68,13 +84,14 @@ const dayBoundary = (day: string, end: boolean) =>
 const AuditRow: React.FC<{ entry: AuditLogEntry }> = ({ entry }) => {
   const [open, setOpen] = useState(false);
   const hasDetails = entry.metadata && Object.keys(entry.metadata).length > 0;
+  const device = typeof entry.metadata?.device === 'string' ? entry.metadata.device : null;
   const actor = entry.actor?.name || entry.actor?.email;
 
   return (
     <li className="px-4 sm:px-5 py-3.5">
       <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4">
         <div className="sm:w-48 shrink-0">
-          <Badge variant={actionVariant(entry.action)}>{actionLabel(entry.action)}</Badge>
+          <Badge variant={actionVariant(entry.action, entry.metadata?.level)}>{actionLabel(entry.action)}</Badge>
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm text-slate-800 break-words">
@@ -103,6 +120,12 @@ const AuditRow: React.FC<{ entry: AuditLogEntry }> = ({ entry }) => {
               <span className="inline-flex items-center gap-1">
                 <Globe className="w-3.5 h-3.5" />
                 {entry.ipAddress}
+              </span>
+            )}
+            {device && (
+              <span className="inline-flex items-center gap-1">
+                <Smartphone className="w-3.5 h-3.5" />
+                {device}
               </span>
             )}
             {hasDetails && (
@@ -135,6 +158,9 @@ const AuditRow: React.FC<{ entry: AuditLogEntry }> = ({ entry }) => {
 };
 
 export const AdminAuditPage: React.FC = () => {
+  // In the address, so that the link of an alert e-mail opens on the alerts
+  const [searchParams, setSearchParams] = useSearchParams();
+  const category = CATEGORIES.find((c) => c.value === searchParams.get('tipo'))?.value ?? '';
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -156,6 +182,7 @@ export const AdminAuditPage: React.FC = () => {
     limit: 30,
     search,
     action,
+    category: category === 'acessos' ? ('access' as const) : category === 'alertas' ? ('alerts' as const) : undefined,
     from: dayBoundary(fromDay, false),
     to: dayBoundary(toDay, true),
   };
@@ -165,6 +192,18 @@ export const AdminAuditPage: React.FC = () => {
     queryFn: () => adminService.getAuditLogs(query),
     placeholderData: keepPreviousData,
   });
+
+  const { data: summary } = useQuery({
+    queryKey: ['admin', 'access-summary'],
+    queryFn: adminService.getAccessSummary,
+    refetchInterval: 60_000,
+  });
+
+  const changeCategory = (value: string) => {
+    setSearchParams(value ? { tipo: value } : {}, { replace: true });
+    setAction('');
+    setPage(1);
+  };
 
   const hasFilters = Boolean(search || action || fromDay || toDay);
   const clearFilters = () => {
@@ -185,6 +224,37 @@ export const AdminAuditPage: React.FC = () => {
         title="Auditoria"
         description="Registro de tudo o que acontece na plataforma: logins, eventos, fotos e alterações de contas."
       />
+
+      {summary && (
+        <dl className="mb-4 grid grid-cols-3 divide-x divide-slate-200 rounded-2xl border border-slate-200/80 bg-white">
+          {[
+            { label: 'Entradas', value: summary.logins, tone: 'text-slate-900' },
+            { label: 'Tentativas recusadas', value: summary.refused, tone: 'text-slate-900' },
+            { label: 'Alertas', value: summary.alerts, tone: summary.alerts > 0 ? 'text-red-700' : 'text-slate-900' },
+          ].map(({ label, value, tone }) => (
+            <div key={label} className="flex flex-col justify-between px-3 py-3 sm:px-5">
+              <dt className="text-xs text-slate-500">{label} em 24 h</dt>
+              <dd className={`mt-1 text-xl font-extrabold tabular-nums ${tone}`}>{value.toLocaleString('pt-BR')}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <div className="mb-4 flex w-fit gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Tipo de registro">
+        {CATEGORIES.map(({ value, label }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={category === value}
+            onClick={() => changeCategory(value)}
+            className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+              category === value ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_220px_160px_160px_auto] gap-3 items-end bg-white p-3 rounded-2xl border border-slate-200/80 mb-4">
@@ -290,11 +360,13 @@ export const AdminAuditPage: React.FC = () => {
       {data && !isError && data.items.length === 0 && (
         <EmptyState
           icon={<ScrollText className="w-8 h-8" />}
-          title={hasFilters ? 'Nenhum registro com esses filtros' : 'Nenhum registro ainda'}
+          title={hasFilters ? 'Nenhum registro com esses filtros' : category === 'alertas' ? 'Nenhum alerta' : 'Nenhum registro ainda'}
           description={
             hasFilters
               ? 'Ajuste ou limpe os filtros para ver mais registros.'
-              : 'As ações feitas na plataforma aparecerão aqui.'
+              : category === 'alertas'
+                ? 'Quando algum acesso parecer estranho, ele aparece aqui.'
+                : 'As ações feitas na plataforma aparecerão aqui.'
           }
         />
       )}
