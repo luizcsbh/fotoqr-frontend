@@ -21,6 +21,8 @@ export interface PlanMigrationPreview {
   fromPlan: {
     slug: string;
     name: string;
+    priceCents: number;
+    billingInterval: string;
     segment: AccountType;
     storageLimitBytes: number;
     aiCreditsLimit: number;
@@ -30,12 +32,16 @@ export interface PlanMigrationPreview {
   toPlan: {
     slug: string;
     name: string;
+    priceCents: number;
+    billingInterval: string;
     segment: AccountType;
     storageLimitBytes: number;
     aiCreditsLimit: number;
     maxActiveEvents: number | null;
     maxMembers: number | null;
   };
+  /** End of the paid term that is replaced: the remaining days are lost. */
+  losesTermUntil: string | null;
   direction: 'upgrade' | 'downgrade' | 'lateral' | 'same';
   blockers: Array<{ code: string; message: string }>;
   warnings: Array<{ code: string; message: string }>;

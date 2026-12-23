@@ -22,6 +22,7 @@ import { Button } from '../components/UI/Button';
 import { Modal } from '../components/UI/Modal';
 import { PlanDefinition } from '../types';
 import { dueLabel } from '../utils/billing';
+import { PLAN_FEATURES } from '../utils/planFeatures';
 
 const MB = 1024 * 1024;
 const GB = 1024 * MB;
@@ -297,14 +298,9 @@ export const PlansPage: React.FC = () => {
 
           <ul className="mt-4 space-y-2">
             {renderFeatureLine(true, 'Upload via QR Code + Galeria + Telão')}
-            {renderFeatureLine(plan.features.messageWall, 'Mural de recados')}
-            {renderFeatureLine(plan.features.manualPhotoReview, 'Aprovação manual das fotos')}
-            {renderFeatureLine(plan.features.djPlaylist, 'Playlist do DJ')}
-            {renderFeatureLine(plan.features.invitations, 'Convites digitais + Lista de convidados')}
-            {renderFeatureLine(plan.features.checkin, 'Portaria QR + Leitores exclusivos')}
-            {renderFeatureLine(plan.features.reports, 'Métricas empresariais, relatórios XLSX / CSV e mala direta')}
-            {renderFeatureLine(plan.features.satisfactionSurvey, 'Pesquisa de satisfação pós-evento')}
-            {renderFeatureLine(plan.features.hideAds, 'Sem anúncios (AdSense desativado)')}
+            {PLAN_FEATURES.map(({ key, label }) => (
+              <React.Fragment key={key}>{renderFeatureLine(plan.features[key], label)}</React.Fragment>
+            ))}
           </ul>
         </div>
 
@@ -353,9 +349,9 @@ export const PlansPage: React.FC = () => {
         <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-600">
           Compare armazenamento, eventos ativos, equipe e recursos para escolher o plano ideal para sua festa ou empresa.
         </p>
-        {isPaymentEnabled && isAuthenticated && (
-          <Link to="/dashboard/cobrancas" className="mt-3 inline-block text-sm font-bold text-brand-700 underline underline-offset-2">
-            Ver pagamentos e notas
+        {isAuthenticated && (
+          <Link to="/conta/assinatura" className="mt-3 inline-block text-sm font-bold text-brand-700 underline underline-offset-2">
+            Gerenciar assinatura
           </Link>
         )}
       </header>

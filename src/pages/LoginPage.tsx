@@ -21,6 +21,7 @@ import { Button } from '../components/UI/Button';
 import { PasswordInput } from '../components/UI/PasswordInput';
 import { CodeInput } from '../components/Security/CodeInput';
 import { PasswordMatchHint, PasswordRequirements } from '../components/UI/PasswordRequirements';
+import { formatPlanPrice } from '../utils/billing';
 import { isPasswordValid } from '../utils/passwordRules';
 
 function getErrorMessage(error: unknown): string {
@@ -29,17 +30,6 @@ function getErrorMessage(error: unknown): string {
     if (typeof message === 'string') return message;
   }
   return 'Não foi possível concluir seu acesso. Tente novamente.';
-}
-
-function formatPlanPrice(plan: PlanDefinition): string {
-  if (plan.priceCents <= 0) return plan.billingInterval === 'free' ? 'Grátis' : 'Sob consulta';
-  const price = (plan.priceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const interval = plan.billingInterval === 'one_time'
-    ? 'evento'
-    : plan.billingInterval === 'yearly'
-      ? 'ano'
-      : 'mês';
-  return `${price} / ${interval}`;
 }
 
 export const LoginPage: React.FC = () => {

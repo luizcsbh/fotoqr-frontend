@@ -157,7 +157,7 @@ export const AdminUsersPage: React.FC = () => {
 
   const lockReason = (u: ManagedUser) =>
     String(u.id) === String(currentUser?.id)
-      ? 'Sua conta — altere pela página Meu perfil'
+      ? 'Sua conta — altere pela página Minha conta'
       : u.isProtected
         ? 'Super admin definido na configuração do servidor'
         : null;

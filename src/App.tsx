@@ -4,6 +4,7 @@ import { Header } from './components/Layout/Header';
 import { Footer } from './components/Layout/Footer';
 import { ProtectedRoute } from './components/Layout/ProtectedRoute';
 import { SuperAdminRoute } from './components/Layout/SuperAdminRoute';
+import { AccountLayout } from './components/Account/AccountLayout';
 import { ColdStartBanner } from './components/ColdStartBanner';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 
@@ -102,13 +103,19 @@ export const App: React.FC = () => {
           }
         />
         <Route
-          path="/profile"
+          path="/conta"
           element={
             <ProtectedRoute>
-              <ProfilePage />
+              <AccountLayout />
             </ProtectedRoute>
           }
-        />
+        >
+          <Route index element={<ProfilePage />} />
+          <Route path="assinatura" element={<BillingPage />} />
+        </Route>
+        {/* Former addresses, still in e-mails and bookmarks */}
+        <Route path="/profile" element={<Navigate to="/conta" replace />} />
+        <Route path="/dashboard/cobrancas" element={<Navigate to="/conta/assinatura" replace />} />
         <Route
           path="/notificacoes"
           element={
@@ -130,14 +137,6 @@ export const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <CheckoutPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/dashboard/cobrancas"
-          element={
-            <ProtectedRoute>
-              <BillingPage />
             </ProtectedRoute>
           }
         />

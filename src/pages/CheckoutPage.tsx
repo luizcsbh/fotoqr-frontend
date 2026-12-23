@@ -47,6 +47,7 @@ const Checkout: React.FC<CheckoutProps> = ({ plan, preview, config }) => {
     if (!isPaid) return;
     void refreshUser();
     void queryClient.invalidateQueries({ queryKey: ['myPlan'] });
+    void queryClient.invalidateQueries({ queryKey: ['subscription'] });
     void queryClient.invalidateQueries({ queryKey: ['events'] });
   }, [isPaid, refreshUser, queryClient]);
 
@@ -193,8 +194,8 @@ const Checkout: React.FC<CheckoutProps> = ({ plan, preview, config }) => {
       )}
       <p className="text-sm text-slate-600">
         O plano é ativado assim que o pagamento for confirmado. Você pode fechar esta página e acompanhar em{' '}
-        <Link to="/dashboard/cobrancas" className="font-bold text-brand-700 underline underline-offset-2">
-          Pagamentos e notas
+        <Link to="/conta/assinatura" className="font-bold text-brand-700 underline underline-offset-2">
+          Minha assinatura
         </Link>
         .
       </p>
@@ -212,7 +213,7 @@ const Checkout: React.FC<CheckoutProps> = ({ plan, preview, config }) => {
         <Link to="/dashboard">
           <Button size="sm">Ir para meus eventos</Button>
         </Link>
-        <Link to="/dashboard/cobrancas">
+        <Link to="/conta/assinatura">
           <Button size="sm" variant="outline">
             Ver pagamentos
           </Button>

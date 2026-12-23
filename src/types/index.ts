@@ -57,6 +57,8 @@ export interface AccountSubscription {
   /** Plan subscribed to: differs from the plan in use once the trial or the paid term is over. */
   planSlug: string;
   planName: string;
+  /** Asked for by the customer; the plan stays until currentPeriodEnd. */
+  canceledAt?: string | null;
   /** The next term may be paid for: the current one is ending or over. */
   renewable: boolean;
   extraStorageBytes: number;

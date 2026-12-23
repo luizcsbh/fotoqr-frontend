@@ -13,11 +13,11 @@ export const PlanTermNotice: React.FC<{ subscription?: AccountSubscription; isOw
   const { data: plans } = useQuery({ queryKey: ['plans'], queryFn: () => planService.listPlans() });
   if (!subscription) return null;
 
-  const { status, planName, planSlug, currentPeriodEnd, renewable } = subscription;
-  const isOver = status === 'past_due' && currentPeriodEnd !== null;
+  const { status, planName, planSlug, currentPeriodEnd, renewable, canceledAt } = subscription;
+  const isOver = ['past_due', 'canceled'].includes(status) && currentPeriodEnd !== null;
   const isTrial = status === 'trialing';
   const canPay = (config?.methods.length ?? 0) > 0;
-  const isUrgent = isOver || renewable;
+  const isUrgent = isOver || (renewable && !canceledAt);
   const price = plans?.find((plan) => plan.slug === planSlug)?.priceCents ?? 0;
 
   const renderText = () => {
@@ -32,7 +32,14 @@ export const PlanTermNotice: React.FC<{ subscription?: AccountSubscription; isOw
     if (isOver) {
       return (
         <>
-          O plano {planName} venceu em {day}. Sua conta segue os limites do plano gratuito; suas fotos e eventos não foram apagados.
+          O plano {planName} {status === 'canceled' ? 'foi cancelado e terminou' : 'venceu'} em {day}. Sua conta segue os limites do plano gratuito; suas fotos e eventos não foram apagados.
+        </>
+      );
+    }
+    if (canceledAt) {
+      return (
+        <>
+          Assinatura cancelada. Seu acesso ao {planName} continua até {day} ({daysLeftLabel(currentPeriodEnd)}).
         </>
       );
     }
@@ -65,7 +72,7 @@ export const PlanTermNotice: React.FC<{ subscription?: AccountSubscription; isOw
           {isUrgent && config && !canPay && ' Para continuar com ele, fale com a equipe FotoQR.'}
         </span>
       </p>
-      {isOwner && canPay && (isUrgent || isTrial) && (
+      {isOwner && canPay && (isUrgent || (isTrial && !canceledAt)) && (
         <Link to={`/planos/${planSlug}/pagamento`} className="shrink-0 font-bold text-brand-700 underline underline-offset-2">
           {isTrial || !renewable ? 'Contratar' : 'Pagar fatura'}
         </Link>

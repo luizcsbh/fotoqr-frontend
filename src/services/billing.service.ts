@@ -18,6 +18,29 @@ export interface PlanPayment {
   hasInvoice: boolean;
 }
 
+/** canceling: canceled, but still valid until the end of the term. expired: the trial ended. */
+export type SubscriptionState = 'free' | 'active' | 'trialing' | 'canceling' | 'canceled' | 'past_due' | 'expired';
+
+export interface Subscription {
+  id: number;
+  state: SubscriptionState;
+  plan: { slug: string; name: string; description: string | null; priceCents: number; billingInterval: string };
+  subscriberSince: string | null;
+  currentPeriodStart: string;
+  currentPeriodEnd: string | null;
+  canceledAt: string | null;
+  lastPayment: { method: PaymentMethod; cardLast4: string | null; customerName: string; paidAt: string; amountCents: number } | null;
+  /** What this person may do now, decided by the server. */
+  actions: { pay: boolean; change: boolean; cancel: boolean; resume: boolean };
+}
+
+export interface PaymentPage {
+  items: PlanPayment[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
 export interface BillingConfig {
   /** Empty while there is no payment gateway: paid plans then cannot be hired on the site. */
   methods: PaymentMethod[];
@@ -39,9 +62,24 @@ export const billingService = {
     return response.data.data;
   },
 
-  async listPayments(): Promise<PlanPayment[]> {
-    const response = await api.get('/api/billing/payments');
+  async getSubscription(): Promise<Subscription> {
+    const response = await api.get('/api/billing/subscription');
     return response.data.data;
+  },
+
+  async cancelSubscription(reason: string): Promise<Subscription> {
+    const response = await api.post('/api/billing/subscription/cancel', { ...(reason.trim() && { reason: reason.trim() }) });
+    return response.data.data;
+  },
+
+  async resumeSubscription(): Promise<Subscription> {
+    const response = await api.post('/api/billing/subscription/resume');
+    return response.data.data;
+  },
+
+  async listPayments(page = 1): Promise<PaymentPage> {
+    const response = await api.get('/api/billing/payments', { params: { page } });
+    return { items: response.data.data, ...response.data.pagination };
   },
 
   async getPayment(paymentId: number): Promise<PlanPayment> {

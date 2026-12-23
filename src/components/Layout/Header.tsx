@@ -81,19 +81,19 @@ export const Header: React.FC = () => {
               <span className="font-extrabold text-xl tracking-tight text-slate-900 group-hover:text-brand-600 transition-colors">
                 Foto<span className="text-brand-600">QR</span>Eventos
               </span>
-              <span className="text-[10px] text-slate-400 font-medium -mt-1 hidden sm:block">
+              <span className="text-[10px] text-slate-400 font-medium -mt-1 hidden whitespace-nowrap sm:block">
                 Compartilhamento via QR Code
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-4 whitespace-nowrap">
+          <nav className={`hidden items-center gap-1 whitespace-nowrap ${isAuthenticated ? 'xl:flex' : 'lg:flex'}`}>
             {isAuthenticated ? (
               <>
                 <Link
                   to="/dashboard"
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                  className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                     isActive('/dashboard')
                       ? 'bg-brand-50 text-brand-700'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -106,7 +106,7 @@ export const Header: React.FC = () => {
                 {showCompanyMetrics && (
                   <Link
                     to="/dashboard/metricas"
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                       isActive('/dashboard/metricas') || isActive('/dashboard/mala-direta')
                         ? 'bg-indigo-50 text-indigo-700'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -132,7 +132,7 @@ export const Header: React.FC = () => {
                 {showAdmin && (
                   <Link
                     to="/admin/auditoria"
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                       isAdminActive
                         ? 'bg-brand-50 text-brand-700'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -144,21 +144,21 @@ export const Header: React.FC = () => {
                 )}
 
                 <Link
-                  to="/profile"
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                    isActive('/profile')
+                  to="/conta"
+                  className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                    isActive('/conta')
                       ? 'bg-brand-50 text-brand-700'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
                   <UserIcon className="w-4 h-4" />
-                  <span>Meu perfil</span>
+                  <span>Minha conta</span>
                 </Link>
 
                 {showCompanyTeam && (
                   <Link
                     to="/dashboard/equipe"
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                       isActive('/dashboard/equipe')
                         ? 'bg-indigo-50 text-indigo-700'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -171,7 +171,7 @@ export const Header: React.FC = () => {
 
                 <Link
                   to="/planos"
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                  className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                     isActive('/planos')
                       ? 'bg-indigo-50 text-indigo-700'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -257,8 +257,8 @@ export const Header: React.FC = () => {
                 <div className="h-6 w-px bg-slate-200 mx-2" />
 
                 {/* User menu */}
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-2.5 py-1 px-2.5 rounded-full bg-slate-50 border border-slate-200/60">
+                <div className="flex items-center gap-1">
+                  <div className="rounded-full" title={user?.name || user?.email}>
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
@@ -271,9 +271,6 @@ export const Header: React.FC = () => {
                         {user?.name ? user.name.charAt(0).toUpperCase() : <UserIcon className="w-3.5 h-3.5" />}
                       </div>
                     )}
-                    <span className="text-xs font-medium text-slate-700 max-w-[120px] truncate">
-                      {user?.name || user?.email}
-                    </span>
                   </div>
 
                   <Button
@@ -313,7 +310,7 @@ export const Header: React.FC = () => {
           </nav>
 
           {/* Mobile menu button */}
-          <div className="flex lg:hidden items-center">
+          <div className={`flex items-center ${isAuthenticated ? 'xl:hidden' : 'lg:hidden'}`}>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="inline-flex items-center gap-1.5 text-xs font-semibold min-h-9 px-3 py-1 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors focus:outline-hidden"
@@ -328,7 +325,7 @@ export const Header: React.FC = () => {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-100 bg-white/95 backdrop-blur-md px-4 pt-3 pb-5 space-y-3 animate-in slide-in-from-top-4 duration-200 shadow-xl">
+        <div className={`${isAuthenticated ? 'xl:hidden' : 'lg:hidden'} border-t border-slate-100 bg-white/95 backdrop-blur-md px-4 pt-3 pb-5 space-y-3 animate-in slide-in-from-top-4 duration-200 shadow-xl`}>
           {isAuthenticated ? (
             <>
               <div className="flex items-center gap-3 px-3 py-2 bg-slate-50 rounded-xl">
@@ -425,16 +422,16 @@ export const Header: React.FC = () => {
               )}
 
               <Link
-                to="/profile"
+                to="/conta"
                 onClick={() => setMobileMenuOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
-                  isActive('/profile')
+                  isActive('/conta')
                     ? 'bg-brand-50 text-brand-700'
                     : 'text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 <UserIcon className="w-5 h-5" />
-                Meu perfil
+                Minha conta
               </Link>
 
               {showCompanyTeam && (
