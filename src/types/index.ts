@@ -54,6 +54,11 @@ export interface AccountSubscription {
   status: string;
   currentPeriodStart: string;
   currentPeriodEnd: string | null;
+  /** Plan subscribed to: differs from the plan in use once the trial or the paid term is over. */
+  planSlug: string;
+  planName: string;
+  /** The next term may be paid for: the current one is ending or over. */
+  renewable: boolean;
   extraStorageBytes: number;
   extraAiCredits: number;
 }

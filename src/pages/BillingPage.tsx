@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { PlanTermNotice } from '../components/Billing/PlanTermNotice';
 import { InvoiceDownloads } from '../components/Billing/InvoiceDownloads';
 import { Badge, BadgeVariant } from '../components/UI/Badge';
 import { Button } from '../components/UI/Button';
 import { Card } from '../components/UI/Card';
+import { planService } from '../services/plan.service';
 import { billingService, PaymentStatus, PlanPayment } from '../services/billing.service';
 import { errorMessage, formatCents, PAYMENT_METHOD_LABELS } from '../utils/billing';
 
@@ -26,6 +28,8 @@ export const BillingPage: React.FC = () => {
     queryFn: billingService.listPayments,
     refetchInterval: (query) => (query.state.data?.some((item) => item.status === 'pending') ? 3000 : false),
   });
+
+  const { data: myPlan } = useQuery({ queryKey: ['myPlan'], queryFn: () => planService.getMyPlan() });
 
   const renderPayment = (payment: PlanPayment) => (
     <Card key={payment.id} className="p-4 sm:p-5">
@@ -72,6 +76,7 @@ export const BillingPage: React.FC = () => {
           <Button variant="outline">Ver planos</Button>
         </Link>
       </header>
+      <PlanTermNotice subscription={myPlan?.subscription} isOwner={myPlan?.organization?.memberRole === 'owner'} />
       {renderContent()}
     </div>
   );

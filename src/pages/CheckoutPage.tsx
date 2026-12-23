@@ -246,8 +246,9 @@ const Checkout: React.FC<CheckoutProps> = ({ plan, preview, config }) => {
         <h2 className="text-sm font-medium text-slate-500">Plano escolhido</h2>
         <p className="mt-1 text-lg font-extrabold text-slate-900">{plan.name}</p>
         <p className="mt-1 text-slate-700">
-          <strong className="text-2xl font-extrabold text-slate-900">{formatCents(plan.priceCents)}</strong> por mês
+          <strong className="text-2xl font-extrabold text-slate-900">{formatCents(plan.priceCents)}</strong> por 1 mês
         </p>
+        <p className="mt-1 text-xs text-slate-500">Sem cobrança automática: você renova quando quiser.</p>
         <ul className="mt-4 space-y-1.5 border-t border-slate-100 pt-4 text-sm text-slate-600">
           <li>{formatFileSize(plan.storageLimitBytes)} de armazenamento</li>
           <li>{plan.maxActiveEvents === null ? 'Eventos ilimitados' : `Até ${plan.maxActiveEvents} evento(s) ativo(s)`}</li>

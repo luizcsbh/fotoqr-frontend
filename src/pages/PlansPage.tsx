@@ -17,6 +17,7 @@ import { useAuth } from '../hooks/useAuth';
 import { billingService } from '../services/billing.service';
 import { PlanMigrationPreview, planService } from '../services/plan.service';
 import { formatFileSize } from '../components/Upload/PhotoPreview';
+import { PlanTermNotice } from '../components/Billing/PlanTermNotice';
 import { Button } from '../components/UI/Button';
 import { Modal } from '../components/UI/Modal';
 import { PlanDefinition } from '../types';
@@ -55,14 +56,14 @@ const companyFeatures: PlanDefinition['features'] = {
 
 const agencyFeatures: PlanDefinition['features'] = { ...companyFeatures };
 
-const defaultPlanCatalog: PlanDefinition[] = [
+/** Shown while the server does not answer. Without prices: only the server knows them. */
+const defaultPlanCatalog: Omit<PlanDefinition, 'priceCents'>[] = [
   {
     id: 1,
     slug: 'personal_free',
     name: 'Pessoal Grátis',
     description: 'Ideal para criar um álbum QR rápido e compartilhar as fotos da festa.',
     segment: 'personal',
-    priceCents: 0,
     billingInterval: 'free',
     storageLimitBytes: 500 * MB,
     aiCreditsMonthly: 0,
@@ -77,7 +78,6 @@ const defaultPlanCatalog: PlanDefinition[] = [
     name: 'Pessoal Festa Plus',
     description: 'Mais espaço em nuvem, sem anúncios e com playlist para o DJ.',
     segment: 'personal',
-    priceCents: 3990,
     billingInterval: 'monthly',
     storageLimitBytes: 10 * GB,
     aiCreditsMonthly: 0,
@@ -98,7 +98,6 @@ const defaultPlanCatalog: PlanDefinition[] = [
     name: 'Empresa Pro',
     description: 'Para cerimonialistas, fotógrafos e produtores que organizam eventos.',
     segment: 'company',
-    priceCents: 9900,
     billingInterval: 'monthly',
     storageLimitBytes: 50 * GB,
     aiCreditsMonthly: 0,
@@ -113,7 +112,6 @@ const defaultPlanCatalog: PlanDefinition[] = [
     name: 'Agência & Casa de Eventos',
     description: 'Mais espaço, eventos e colaboradores para equipes em crescimento.',
     segment: 'company',
-    priceCents: 24_900,
     billingInterval: 'monthly',
     storageLimitBytes: 250 * GB,
     aiCreditsMonthly: 0,
@@ -128,7 +126,6 @@ const defaultPlanCatalog: PlanDefinition[] = [
     name: 'Enterprise',
     description: 'Armazenamento dedicado, eventos ilimitados e recursos personalizados.',
     segment: 'company',
-    priceCents: 0,
     billingInterval: 'monthly',
     storageLimitBytes: TB,
     aiCreditsMonthly: 0,
@@ -213,7 +210,7 @@ export const PlansPage: React.FC = () => {
 
   const checkoutPath = (plan: PlanDefinition) => `/planos/${plan.slug}/pagamento`;
 
-  const displayedPlans = isPlansError && plans.length === 0 ? defaultPlanCatalog : plans;
+  const displayedPlans = isPlansError && plans.length === 0 ? defaultPlanCatalog.map((plan) => ({ ...plan, priceCents: 0 })) : plans;
   const displayedPersonalPlans = displayedPlans.filter((p) => p.segment === 'personal');
   const displayedCompanyPlans = displayedPlans.filter((p) => p.segment === 'company');
   const isUsingDefaultCatalog = isPlansError && plans.length === 0;
@@ -236,6 +233,7 @@ export const PlansPage: React.FC = () => {
     const requiresPayment = isPaymentEnabled && plan.priceCents > 0;
     const isUnavailable = !isPaymentEnabled && plan.priceCents > 0;
     const isTrial = isCurrent && myPlan?.subscription?.status === 'trialing';
+    const isRenewable = isCurrent && myPlan?.subscription?.renewable === true;
 
     return (
       <div
@@ -316,7 +314,7 @@ export const PlansPage: React.FC = () => {
                 {requiresPayment ? 'Contratar este plano' : 'Criar conta'}
               </Button>
             </Link>
-          ) : isCurrent && !(isTrial && requiresPayment) ? (
+          ) : isCurrent && !((isTrial || isRenewable) && requiresPayment) ? (
             <Button variant="secondary" className="w-full" size="sm" disabled>
               Plano em uso
             </Button>
@@ -329,7 +327,7 @@ export const PlansPage: React.FC = () => {
               isLoading={isLoadingPreview}
               onClick={() => (requiresPayment ? navigate(checkoutPath(plan)) : handleChoosePlan(plan.slug))}
             >
-              {isPlansError || (isUnavailable && !isLoadingBilling) ? 'Indisponível no momento' : !isOwner ? 'Somente proprietário' : isTrial ? 'Contratar este plano' : 'Escolher este plano'}
+              {isPlansError || (isUnavailable && !isLoadingBilling) ? 'Indisponível no momento' : !isOwner ? 'Somente proprietário' : isTrial ? 'Contratar este plano' : isRenewable ? 'Renovar este plano' : 'Escolher este plano'}
             </Button>
           )}
         </div>
@@ -357,6 +355,8 @@ export const PlansPage: React.FC = () => {
         )}
       </header>
 
+      {isAuthenticated && <PlanTermNotice subscription={myPlan?.subscription} isOwner={isOwner} />}
+
       {isAuthenticated && !isLoadingBilling && !isPaymentEnabled && !isPlansError && (
         <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
           A contratação de planos pagos pelo site ainda não está disponível. Para mudar para um deles, fale com a equipe FotoQR.
@@ -371,7 +371,7 @@ export const PlansPage: React.FC = () => {
             </h2>
             <p className="mt-1 text-sm text-amber-800">
               {isUsingDefaultCatalog
-                ? 'A conexão com o servidor está indisponível. Os valores padrão são apenas referência; confirme o catálogo quando a conexão voltar.'
+                ? 'A conexão com o servidor está indisponível. Os recursos são apenas referência; confirme os planos e preços quando a conexão voltar.'
                 : 'Os valores exibidos podem estar desatualizados. Tente novamente em instantes.'}
             </p>
           </div>

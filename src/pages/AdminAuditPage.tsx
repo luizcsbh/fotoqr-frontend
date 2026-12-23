@@ -45,6 +45,10 @@ const ACTION_LABELS: Record<string, string> = {
   USER_DEACTIVATE: 'Conta desativada',
   USER_DELETE: 'Conta excluída',
   PLAN_MIGRATION: 'Migração de plano',
+  PLAN_PAYMENT_CHECKOUT: 'Pagamento de plano',
+  PLAN_PAYMENT_MISMATCH: 'Valor pago divergente',
+  PLAN_PRICE_CHANGE: 'Preço de plano alterado',
+  PLAN_TERM_NOTICE: 'Aviso de vencimento',
   GUEST_CREATE: 'Convidado adicionado',
   GUEST_UPDATE: 'Convidado editado',
   GUEST_DELETE: 'Convidado removido',
@@ -62,7 +66,7 @@ const actionLabel = (action: string) => ACTION_LABELS[action] ?? action;
 
 function actionVariant(action: string, level?: unknown): BadgeVariant {
   if (action === 'SECURITY_ALERT') return level === 'critical' ? 'danger' : level === 'warning' ? 'warning' : 'info';
-  if (/DELETE|REMOVE|REVOKE|FAILED|BLOCKED|DENIED|LIMITED|DEACTIVATE/.test(action)) return 'danger';
+  if (/DELETE|REMOVE|REVOKE|FAILED|MISMATCH|BLOCKED|DENIED|LIMITED|DEACTIVATE/.test(action)) return 'danger';
   if (/ROLE|PAUSE|PASSWORD/.test(action)) return 'warning';
   if (/CREATE|APPROVE|ACTIVATE|REGISTER|ADD/.test(action)) return 'success';
   if (/UPDATE|LOGIN|SENT|IMPORT|REISSUE/.test(action)) return 'info';
