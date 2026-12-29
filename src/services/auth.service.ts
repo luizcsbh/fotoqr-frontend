@@ -1,4 +1,5 @@
 import { api, resolveApiUrl } from './api';
+import { LoginChallenge, readLoginAnswer } from './loginPin.service';
 import { AccountType, User } from '../types';
 
 export const authService = {
@@ -23,16 +24,9 @@ export const authService = {
     }
   },
 
-  /** Returns the challenge of the second step when the account has two-step verification, or null when signed in. */
-  async login(email: string, password: string): Promise<string | null> {
-    const response = await api.post('/api/auth/login', { email, password });
-    if (response.data?.twoFactorRequired === true && typeof response.data.challengeToken === 'string') {
-      return response.data.challengeToken;
-    }
-    if (response.data?.success !== true || !response.data?.user?.id) {
-      throw new Error('O servidor não confirmou o login. Tente novamente.');
-    }
-    return null;
+  /** Returns the challenge of the second step, when there is one, or null when signed in. */
+  async login(email: string, password: string): Promise<LoginChallenge | null> {
+    return readLoginAnswer((await api.post('/api/auth/login', { email, password })).data);
   },
 
   async getCurrentUser(): Promise<User | null> {

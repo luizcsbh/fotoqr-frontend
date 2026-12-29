@@ -16,6 +16,7 @@ import { useGoogleClientId } from '../hooks/useGoogleAccount';
 import { authService } from '../services/auth.service';
 import { billingService } from '../services/billing.service';
 import { googleAuthService, readCredentialEmail } from '../services/googleAuth.service';
+import { LoginChallenge, loginPinService } from '../services/loginPin.service';
 import { planService } from '../services/plan.service';
 import { twoFactorService } from '../services/twoFactor.service';
 import { AccountType, PlanDefinition } from '../types';
@@ -59,8 +60,9 @@ export const LoginPage: React.FC = () => {
   // Google account chosen by someone who already has a password: linked right after they log in with it
   const pendingGoogle = useRef<{ credential: string; email: string; password: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Second step, for accounts with two-step verification
-  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  // Second step: code of the authenticator app or, in a suspicious login, PIN sent by e-mail
+  const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
+  const [resendWait, setResendWait] = useState(0);
   const [code, setCode] = useState('');
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const { data: googleClientId } = useGoogleClientId();
@@ -92,6 +94,11 @@ export const LoginPage: React.FC = () => {
     }
   }, [isAuthenticated, navigate, from]);
 
+  const openSecondStep = useCallback((next: LoginChallenge) => {
+    setChallenge(next);
+    setResendWait(next.kind === 'pin' ? 60 : 0);
+  }, []);
+
   const enterApp = useCallback(async () => {
     await refreshUser();
     navigate(destination.current ?? from, { replace: true });
@@ -118,15 +125,15 @@ export const LoginPage: React.FC = () => {
       setNotice('');
       setIsSubmitting(true);
       try {
-        const challenge = await googleAuthService.signIn(
+        const secondStep = await googleAuthService.signIn(
           credential,
           isRegistering
             ? { accountType, companyName: companyName.trim() || undefined, planSlug: isPaidPlan ? undefined : planSlug }
             : undefined
         );
         if (isRegistering) chooseSignupDestination();
-        if (challenge) {
-          setChallengeToken(challenge);
+        if (secondStep) {
+          openSecondStep(secondStep);
           return;
         }
         await enterApp();
@@ -149,7 +156,7 @@ export const LoginPage: React.FC = () => {
         setIsSubmitting(false);
       }
     },
-    [isRegistering, accountType, companyName, isPaidPlan, planSlug, chooseSignupDestination, enterApp, openTab]
+    [isRegistering, accountType, companyName, isPaidPlan, planSlug, chooseSignupDestination, enterApp, openTab, openSecondStep]
   );
 
   /** Runs once the password login is complete. A failure here never undoes the login. */
@@ -165,19 +172,41 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (resendWait <= 0) return;
+    const timer = setTimeout(() => setResendWait((seconds) => seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendWait]);
+
+  const handleResend = async () => {
+    if (!challenge) return;
+    setError('');
+    setCode('');
+    setIsSubmitting(true);
+    try {
+      openSecondStep({ ...challenge, token: await loginPinService.resend(challenge.token) });
+      toast.success('Enviamos um novo código. O anterior não vale mais.');
+    } catch (resendError) {
+      setError(getErrorMessage(resendError));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const leaveSecondStep = () => {
-    setChallengeToken(null);
+    setChallenge(null);
     setCode('');
     setUseRecoveryCode(false);
   };
 
   const handleCodeSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!challengeToken) return;
+    if (!challenge) return;
     setError('');
     setIsSubmitting(true);
     try {
-      await twoFactorService.completeLogin(challengeToken, code);
+      if (challenge.kind === 'pin') await loginPinService.complete(challenge.token, code);
+      else await twoFactorService.completeLogin(challenge.token, code);
       await linkPendingGoogle();
       await enterApp();
     } catch (submitError) {
@@ -209,10 +238,10 @@ export const LoginPage: React.FC = () => {
         await authService.register(name, email, password, accountType, companyName, isPaidPlan ? undefined : planSlug);
         chooseSignupDestination();
       } else {
-        const challenge = await authService.login(email, password);
+        const secondStep = await authService.login(email, password);
         if (pendingGoogle.current) pendingGoogle.current.password = password;
-        if (challenge) {
-          setChallengeToken(challenge);
+        if (secondStep) {
+          openSecondStep(secondStep);
           setPassword('');
           return;
         }
@@ -246,10 +275,12 @@ export const LoginPage: React.FC = () => {
               </div>
             </div>
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              {challengeToken ? 'Confirme que é você' : isRegistering ? 'Crie sua conta' : 'Bem-vindo de volta'}
+              {challenge ? 'Confirme que é você' : isRegistering ? 'Crie sua conta' : 'Bem-vindo de volta'}
             </h1>
             <p className="mt-2 text-sm text-slate-500 leading-relaxed">
-              {challengeToken
+              {challenge?.kind === 'pin'
+                ? `Este acesso é diferente do habitual. Enviamos um código de 6 números para ${challenge.email ?? 'o seu e-mail'}. Ele vale por 10 minutos.`
+                : challenge
                 ? useRecoveryCode
                   ? 'Digite um dos códigos de recuperação que você guardou.'
                   : 'Digite o código de 6 dígitos do seu aplicativo autenticador.'
@@ -259,12 +290,12 @@ export const LoginPage: React.FC = () => {
             </p>
           </div>
 
-          {challengeToken && (
+          {challenge && (
             <form onSubmit={handleCodeSubmit} className="space-y-4">
               <CodeInput
                 key={useRecoveryCode ? 'recovery' : 'app'}
                 id="login-code"
-                label={useRecoveryCode ? 'Código de recuperação' : 'Código de verificação'}
+                label={useRecoveryCode ? 'Código de recuperação' : challenge.kind === 'pin' ? 'Código recebido por e-mail' : 'Código de verificação'}
                 value={code}
                 onChange={setCode}
                 allowRecoveryCode={useRecoveryCode}
@@ -279,6 +310,16 @@ export const LoginPage: React.FC = () => {
                 Entrar
               </Button>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                {challenge.kind === 'pin' ? (
+                <button
+                  type="button"
+                  disabled={resendWait > 0 || isSubmitting}
+                  onClick={() => void handleResend()}
+                  className="text-brand-600 transition-colors hover:text-brand-800 disabled:text-slate-500"
+                >
+                  {resendWait > 0 ? `Reenviar código em ${resendWait}s` : 'Reenviar código'}
+                </button>
+                ) : (
                 <button
                   type="button"
                   onClick={() => {
@@ -290,6 +331,7 @@ export const LoginPage: React.FC = () => {
                 >
                   {useRecoveryCode ? 'Usar o aplicativo autenticador' : 'Perdi o celular: usar código de recuperação'}
                 </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -304,7 +346,7 @@ export const LoginPage: React.FC = () => {
             </form>
           )}
 
-          {!challengeToken && (
+          {!challenge && (
           <>
           <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 mb-6" role="tablist" aria-label="Acesso à conta">
             <button

@@ -1,4 +1,5 @@
 import { api } from './api';
+import { LoginChallenge, readLoginAnswer } from './loginPin.service';
 import { AccountType } from '../types';
 
 export interface GoogleAccountStatus {
@@ -22,15 +23,8 @@ export const googleAuthService = {
   },
 
   /** Like authService.login: returns the challenge of the second step, or null when signed in. */
-  async signIn(credential: string, signup?: GoogleSignup): Promise<string | null> {
-    const response = await api.post('/api/auth/google', { credential, ...(signup && { signup }) });
-    if (response.data?.twoFactorRequired === true && typeof response.data.challengeToken === 'string') {
-      return response.data.challengeToken;
-    }
-    if (response.data?.success !== true || !response.data?.user?.id) {
-      throw new Error('O servidor não confirmou o login. Tente novamente.');
-    }
-    return null;
+  async signIn(credential: string, signup?: GoogleSignup): Promise<LoginChallenge | null> {
+    return readLoginAnswer((await api.post('/api/auth/google', { credential, ...(signup && { signup }) })).data);
   },
 
   async getStatus(): Promise<GoogleAccountStatus> {

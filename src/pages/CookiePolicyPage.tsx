@@ -17,6 +17,12 @@ const essentialCookies: CookieRow[] = [
     duration: '7 dias',
   },
   {
+    name: 'fotoqr_browser',
+    provider: 'FotoQREventos',
+    purpose: 'Reconhece um navegador em que você já entrou, para pedir confirmação por e-mail só em acessos suspeitos.',
+    duration: '180 dias',
+  },
+  {
     name: 'fotoqr_staff_token',
     provider: 'FotoQREventos',
     purpose: 'Mantém a sessão de quem entra por um link de acesso da equipe (portaria, DJ, fotógrafo).',

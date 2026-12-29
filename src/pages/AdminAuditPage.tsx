@@ -23,6 +23,8 @@ const ACTION_LABELS: Record<string, string> = {
   PASSWORD_RESET_REQUEST: 'Pedido de nova senha',
   DATA_EXPORT: 'Dados baixados',
   AUTH_2FA_FAILED: 'Código de verificação inválido',
+  AUTH_PIN_SENT: 'Acesso suspeito (PIN enviado)',
+  AUTH_PIN_FAILED: 'PIN incorreto',
   TWO_FACTOR_ENABLE: 'Duas etapas ativada',
   TWO_FACTOR_DISABLE: 'Duas etapas desativada',
   TWO_FACTOR_RECOVERY_CODES: 'Novos códigos de recuperação',
