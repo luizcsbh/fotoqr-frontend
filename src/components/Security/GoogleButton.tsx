@@ -12,6 +12,7 @@ declare global {
 }
 
 const SCRIPT_URL = 'https://accounts.google.com/gsi/client?hl=pt-BR';
+const LOGO_URL = 'https://developers.google.com/identity/images/g-logo.png';
 
 let loading: Promise<GoogleIdentity> | null = null;
 let initializedFor: string | null = null;
@@ -42,13 +43,18 @@ function loadGoogle(): Promise<GoogleIdentity> {
 
 export interface GoogleButtonProps {
   clientId: string;
-  text: 'signin_with' | 'signup_with' | 'continue_with';
+  label: string;
   onCredential: (credential: string) => void;
 }
 
-/** Official Google button. Gives back the signed credential, which the server checks. */
-export const GoogleButton: React.FC<GoogleButtonProps> = ({ clientId, text, onCredential }) => {
+/**
+ * Gives back the credential signed by Google, which the server checks. Google writes the text of its
+ * own button and changes it to "Continuar como..." for people it recognizes, so ours, which always
+ * says the same, is what is seen; Google's lies over it, invisible, and receives the click.
+ */
+export const GoogleButton: React.FC<GoogleButtonProps> = ({ clientId, label, onCredential }) => {
   const container = useRef<HTMLDivElement>(null);
+  const [isReady, setIsReady] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
@@ -77,11 +83,12 @@ export const GoogleButton: React.FC<GoogleButtonProps> = ({ clientId, text, onCr
           type: 'standard',
           theme: 'outline',
           size: 'large',
-          text,
+          text: 'signin_with',
           locale: 'pt-BR',
           // Limits accepted by Google
           width: Math.min(400, Math.max(200, Math.floor(container.current.clientWidth))),
         });
+        setIsReady(true);
       })
       .catch(() => {
         if (isCurrent) setHasFailed(true);
@@ -89,7 +96,7 @@ export const GoogleButton: React.FC<GoogleButtonProps> = ({ clientId, text, onCr
     return () => {
       isCurrent = false;
     };
-  }, [clientId, text]);
+  }, [clientId]);
 
   if (hasFailed) {
     return (
@@ -98,5 +105,18 @@ export const GoogleButton: React.FC<GoogleButtonProps> = ({ clientId, text, onCr
       </p>
     );
   }
-  return <div ref={container} className="flex min-h-11 w-full justify-center" />;
+  return (
+    <div
+      className={`relative mx-auto h-11 w-full max-w-[400px] overflow-hidden rounded-xl border border-slate-300 bg-white transition-colors focus-within:ring-2 focus-within:ring-brand-500 hover:bg-slate-50 ${
+        isReady ? '' : 'opacity-60'
+      }`}
+    >
+      <div aria-hidden="true" className="flex h-full items-center justify-center gap-3 px-4 text-sm font-semibold text-slate-800">
+        <img src={LOGO_URL} alt="" width={20} height={20} className="h-5 w-5 object-contain" />
+        {label}
+      </div>
+      {/* Google's button is 40px high: stretched so that the whole of ours can be clicked */}
+      <div ref={container} className="absolute inset-0 flex scale-y-125 items-center justify-center opacity-[0.01]" />
+    </div>
+  );
 };

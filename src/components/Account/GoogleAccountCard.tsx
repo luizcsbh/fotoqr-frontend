@@ -113,7 +113,7 @@ export const GoogleAccountCard: React.FC = () => {
             />
           </div>
           {!account.linked && clientId && password && (
-            <GoogleButton clientId={clientId} text="continue_with" onCredential={handleCredential} />
+            <GoogleButton clientId={clientId} label="Continuar com o Google" onCredential={handleCredential} />
           )}
           {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
           <div className="flex gap-2">

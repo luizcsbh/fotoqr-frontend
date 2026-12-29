@@ -47,7 +47,7 @@ export const Header: React.FC = () => {
   const handleLogout = async () => {
     await logout();
     setMobileMenuOpen(false);
-    navigate('/');
+    navigate('/login?mode=login');
   };
 
   const isActive = (path: string) => location.pathname === path;

@@ -612,7 +612,7 @@ export const LoginPage: React.FC = () => {
                 <GoogleButton
                   key={isRegistering ? 'register' : 'login'}
                   clientId={googleClientId}
-                  text={isRegistering ? 'signup_with' : 'signin_with'}
+                  label={isRegistering ? 'Criar conta com o Google' : 'Entrar com o Google'}
                   onCredential={handleGoogle}
                 />
               )}
