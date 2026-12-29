@@ -1,5 +1,6 @@
 import React from 'react';
 import { AccountSection } from '../components/Account/AccountLayout';
+import { GoogleAccountCard } from '../components/Account/GoogleAccountCard';
 import { PasswordCard } from '../components/Account/PasswordCard';
 import { ProfileCard } from '../components/Account/ProfileCard';
 import { SubscriptionCard } from '../components/Account/SubscriptionCard';
@@ -17,6 +18,7 @@ export const ProfilePage: React.FC = () => (
     <AccountSection title="Segurança">
       <div className="space-y-4">
         <PasswordCard />
+        <GoogleAccountCard />
         <TwoFactorSettings />
       </div>
     </AccountSection>

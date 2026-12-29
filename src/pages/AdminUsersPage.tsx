@@ -296,7 +296,7 @@ export const AdminUsersPage: React.FC = () => {
                           {u.name}
                         </span>
                         {!u.isActive && <Badge variant="danger">Desativado</Badge>}
-                        {!u.hasPassword && (
+                        {!u.hasPassword && !u.hasGoogle && (
                           <span
                             title="Sem senha: entra só pelo link exclusivo de DJ ou portaria"
                             className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500"

@@ -26,6 +26,8 @@ const ACTION_LABELS: Record<string, string> = {
   TWO_FACTOR_ENABLE: 'Duas etapas ativada',
   TWO_FACTOR_DISABLE: 'Duas etapas desativada',
   TWO_FACTOR_RECOVERY_CODES: 'Novos códigos de recuperação',
+  GOOGLE_LINK: 'Google vinculado',
+  GOOGLE_UNLINK: 'Google desvinculado',
   USER_REGISTER: 'Cadastro',
   PASSWORD_CHANGE: 'Senha alterada',
   PASSWORD_RESET: 'Senha redefinida',
