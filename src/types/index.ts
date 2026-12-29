@@ -456,8 +456,9 @@ export interface ManagedUser {
   createdAt: string;
   eventCount: number;
   photoCount: number;
-  /** False for DJ/reader accounts that only enter through an exclusive link */
   hasPassword: boolean;
+  /** Without a password nor Google: a DJ/reader account that only enters through an exclusive link */
+  hasGoogle: boolean;
   /** Super admin defined in the server configuration: cannot be changed from the screen */
   isProtected: boolean;
 }

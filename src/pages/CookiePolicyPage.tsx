@@ -28,6 +28,12 @@ const essentialCookies: CookieRow[] = [
     purpose: 'Sessão técnica do servidor, usada por segurança.',
     duration: '24 horas',
   },
+  {
+    name: 'g_state e cookies de accounts.google.com',
+    provider: 'Google',
+    purpose: 'Usados pelo botão "Entrar com o Google", carregado nas páginas de login e de conta.',
+    duration: 'Definida pelo Google',
+  },
 ];
 
 const localStorageItems: CookieRow[] = [

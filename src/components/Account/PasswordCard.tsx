@@ -1,6 +1,7 @@
 import React, { FormEvent, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
+import { useGoogleAccount } from '../../hooks/useGoogleAccount';
 import { authService } from '../../services/auth.service';
 import { errorMessage } from '../../utils/billing';
 import { isPasswordValid } from '../../utils/passwordRules';
@@ -12,6 +13,7 @@ import { AccountRow } from './AccountLayout';
 
 export const PasswordCard: React.FC = () => {
   const { user } = useAuth();
+  const { data: account } = useGoogleAccount();
   const [isEditing, setIsEditing] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -44,6 +46,38 @@ export const PasswordCard: React.FC = () => {
       setIsSaving(false);
     }
   };
+
+  const sendCreationLink = async () => {
+    if (!user) return;
+    setIsSaving(true);
+    try {
+      await authService.forgotPassword(user.email);
+      toast.success(`Pedido enviado. Em instantes, um link para criar a senha chega em ${user.email}.`, { duration: 8000 });
+    } catch (sendError) {
+      toast.error(errorMessage(sendError, 'Não foi possível pedir o link. Tente novamente.'));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Account created with Google
+  if (account && !account.hasPassword) {
+    return (
+      <Card padding="none">
+        <AccountRow
+          label="Senha"
+          action={
+            <Button size="sm" variant="ghost" onClick={() => void sendCreationLink()} isLoading={isSaving}>
+              Criar senha
+            </Button>
+          }
+        >
+          Ainda não criada
+          <p className="text-xs font-normal text-slate-500">Enviamos um link para o seu e-mail.</p>
+        </AccountRow>
+      </Card>
+    );
+  }
 
   if (!isEditing) {
     return (

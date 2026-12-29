@@ -1,4 +1,4 @@
-import React, { FormEvent, useEffect, useRef, useState } from 'react';
+import React, { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -10,9 +10,12 @@ import {
   QrCode,
   UserRound,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../hooks/useAuth';
+import { useGoogleClientId } from '../hooks/useGoogleAccount';
 import { authService } from '../services/auth.service';
 import { billingService } from '../services/billing.service';
+import { googleAuthService, readCredentialEmail } from '../services/googleAuth.service';
 import { planService } from '../services/plan.service';
 import { twoFactorService } from '../services/twoFactor.service';
 import { AccountType, PlanDefinition } from '../types';
@@ -20,6 +23,7 @@ import { Card } from '../components/UI/Card';
 import { Button } from '../components/UI/Button';
 import { PasswordInput } from '../components/UI/PasswordInput';
 import { CodeInput } from '../components/Security/CodeInput';
+import { GoogleButton } from '../components/Security/GoogleButton';
 import { PasswordMatchHint, PasswordRequirements } from '../components/UI/PasswordRequirements';
 import { formatPlanPrice } from '../utils/billing';
 import { isPasswordValid } from '../utils/passwordRules';
@@ -50,11 +54,16 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [error, setError] = useState('');
+  // Why the Google button led to another tab
+  const [notice, setNotice] = useState('');
+  // Google account chosen by someone who already has a password: linked right after they log in with it
+  const pendingGoogle = useRef<{ credential: string; email: string; password: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Second step, for accounts with two-step verification
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
+  const { data: googleClientId } = useGoogleClientId();
   const { data: plans, isLoading: isLoadingPlans, isError: isPlansError } = useQuery({
     queryKey: ['plans'],
     queryFn: () => planService.listPlans(),
@@ -83,9 +92,77 @@ export const LoginPage: React.FC = () => {
     }
   }, [isAuthenticated, navigate, from]);
 
-  const enterApp = async () => {
+  const enterApp = useCallback(async () => {
     await refreshUser();
     navigate(destination.current ?? from, { replace: true });
+  }, [refreshUser, navigate, from]);
+
+  // A paid plan is only activated by its payment: the account starts on the initial plan
+  const chooseSignupDestination = useCallback(() => {
+    if (isPaidPlan && isPaymentEnabled) destination.current = `/planos/${planSlug}/pagamento`;
+    else if (from.endsWith('/pagamento')) destination.current = '/dashboard';
+  }, [isPaidPlan, isPaymentEnabled, planSlug, from]);
+
+  const openTab = useCallback(
+    (mode: 'register' | 'login') => {
+      setSearchParams({ ...Object.fromEntries(searchParams), mode });
+      setError('');
+      setNotice('');
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const handleGoogle = useCallback(
+    async (credential: string) => {
+      setError('');
+      setNotice('');
+      setIsSubmitting(true);
+      try {
+        const challenge = await googleAuthService.signIn(
+          credential,
+          isRegistering
+            ? { accountType, companyName: companyName.trim() || undefined, planSlug: isPaidPlan ? undefined : planSlug }
+            : undefined
+        );
+        if (isRegistering) chooseSignupDestination();
+        if (challenge) {
+          setChallengeToken(challenge);
+          return;
+        }
+        await enterApp();
+      } catch (googleError) {
+        const { code: reason } = googleError as { code?: string };
+        if (reason === 'GOOGLE_LINK_REQUIRED') {
+          const googleEmail = readCredentialEmail(credential);
+          pendingGoogle.current = { credential, email: googleEmail, password: '' };
+          openTab('login');
+          setEmail(googleEmail);
+          setPassword('');
+          setNotice(getErrorMessage(googleError));
+        } else if (reason === 'GOOGLE_ACCOUNT_NOT_FOUND') {
+          openTab('register');
+          setNotice(getErrorMessage(googleError));
+        } else {
+          setError(getErrorMessage(googleError));
+        }
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [isRegistering, accountType, companyName, isPaidPlan, planSlug, chooseSignupDestination, enterApp, openTab]
+  );
+
+  /** Runs once the password login is complete. A failure here never undoes the login. */
+  const linkPendingGoogle = async () => {
+    const pending = pendingGoogle.current;
+    pendingGoogle.current = null;
+    if (!pending?.password || pending.email !== email.trim().toLowerCase()) return;
+    try {
+      await googleAuthService.link(pending.password, pending.credential);
+      toast.success('Conta Google vinculada. Da próxima vez, é só usar o Google.');
+    } catch (linkError) {
+      toast.error(`Você entrou, mas o Google não foi vinculado: ${getErrorMessage(linkError)}`, { duration: 8000 });
+    }
   };
 
   const leaveSecondStep = () => {
@@ -101,6 +178,7 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       await twoFactorService.completeLogin(challengeToken, code);
+      await linkPendingGoogle();
       await enterApp();
     } catch (submitError) {
       setError(getErrorMessage(submitError));
@@ -128,17 +206,17 @@ export const LoginPage: React.FC = () => {
           setError('Escolha um plano para continuar.');
           return;
         }
-        // A paid plan is only activated by its payment: the account starts on the initial plan
         await authService.register(name, email, password, accountType, companyName, isPaidPlan ? undefined : planSlug);
-        if (isPaidPlan && isPaymentEnabled) destination.current = `/planos/${planSlug}/pagamento`;
-        else if (from.endsWith('/pagamento')) destination.current = '/dashboard';
+        chooseSignupDestination();
       } else {
         const challenge = await authService.login(email, password);
+        if (pendingGoogle.current) pendingGoogle.current.password = password;
         if (challenge) {
           setChallengeToken(challenge);
           setPassword('');
           return;
         }
+        await linkPendingGoogle();
       }
       await enterApp();
     } catch (submitError) {
@@ -233,10 +311,7 @@ export const LoginPage: React.FC = () => {
               type="button"
               role="tab"
               aria-selected={isRegistering}
-              onClick={() => {
-                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'register' });
-                setError('');
-              }}
+              onClick={() => openTab('register')}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                 isRegistering ? 'bg-white text-brand-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
               }`}
@@ -247,10 +322,7 @@ export const LoginPage: React.FC = () => {
               type="button"
               role="tab"
               aria-selected={!isRegistering}
-              onClick={() => {
-                setSearchParams({ ...Object.fromEntries(searchParams), mode: 'login' });
-                setError('');
-              }}
+              onClick={() => openTab('login')}
               className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                 !isRegistering ? 'bg-white text-brand-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
               }`}
@@ -258,6 +330,12 @@ export const LoginPage: React.FC = () => {
               Entrar
             </button>
           </div>
+
+          {notice && (
+            <p className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-3 text-sm text-sky-900" role="status">
+              {notice}
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {isRegistering && (
@@ -520,6 +598,26 @@ export const LoginPage: React.FC = () => {
               {!isRegistering ? 'Entrar' : isPaidPlan && isPaymentEnabled ? 'Criar conta e pagar' : 'Criar minha conta'}
             </Button>
           </form>
+
+          {googleClientId && (
+            <div className="mt-5">
+              <div className="mb-4 flex items-center gap-3 text-xs text-slate-500">
+                <span className="h-px flex-1 bg-slate-200" />
+                ou
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
+              {isRegistering && (!selectedPlan || isLoadingBilling) ? (
+                <p className="text-center text-sm text-slate-500">Escolha um plano para criar a conta com o Google.</p>
+              ) : (
+                <GoogleButton
+                  key={isRegistering ? 'register' : 'login'}
+                  clientId={googleClientId}
+                  text={isRegistering ? 'signup_with' : 'signin_with'}
+                  onCredential={handleGoogle}
+                />
+              )}
+            </div>
+          )}
 
           <div className="mt-6 rounded-2xl border border-emerald-200/70 bg-emerald-50/80 p-4 text-xs text-emerald-900">
             <div className="flex items-center gap-2 font-bold text-emerald-800">
